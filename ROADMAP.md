@@ -20,6 +20,8 @@ Objetivo: Dejar el repositorio blindado, testeable y listo para escalar en PC y 
 Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 
 - [~] Implementar autenticación OAuth2 con **AniList** (API principal por velocidad y flexibilidad).
+  - [x] Flujo Authorization Code + PKCE con callback en loopback y token guardado en SQLite.
+  - [x] Cliente GraphQL del backend con `Viewer` y renovación automática de la sesión.
 - [ ] Implementar soporte secundario de sincronización con **MyAnimeList (MAL)**.
 - [ ] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
 - [ ] Implementar modo offline con cola de sincronización automática al recuperar conexión.
