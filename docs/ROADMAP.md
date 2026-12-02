@@ -1,6 +1,6 @@
 # Roadmap — Kiseki Anime
 
-> **Estado actual:** Fase 1 completada · Fase 2 — Sistema Agnóstico de Extensiones.
+> **Estado actual:** Fase 2 completada · Fase 3 — Motor de Reproducción «Next-Level» (PC).
 > **Leyenda:** `[ ]` Pendiente · `[~]` En progreso · `[x]` Completado
 
 ---
