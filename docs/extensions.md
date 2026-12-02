@@ -82,6 +82,23 @@ memoria del contrato con un único título: *Big Buck Bunny* (Blender Foundation
 con su vídeo libre de derechos. Permite probar búsqueda, ficha, episodios y
 fuentes sin instalar ninguna extensión externa ni depender de la red.
 
+## Probar el flujo completo
+
+`examples/mock-extension` incluye un manifiesto y un servidor mínimo que
+implementan este protocolo con *Big Buck Bunny*:
+
+```bash
+node examples/mock-extension/server.mjs
+```
+
+Después, en la app, instala `http://127.0.0.1:8787/manifest.json` desde el
+gestor de extensiones, activa la extensión y configura la ruta de un
+reproductor externo (por ejemplo, `mpv`). El explorador de extensiones ya puede
+buscar, listar el episodio y abrir la fuente.
+
+El servidor solo usa el vídeo libre de derechos de Blender Foundation y no
+depende de ninguna extensión ni servicio de terceros.
+
 ## Responsabilidad legal
 
 La extensión es responsable del origen de sus datos y de las URLs que devuelva.

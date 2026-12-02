@@ -1,0 +1,9 @@
+{
+  "id": "example-extension",
+  "name": "Extensión de ejemplo",
+  "version": "1.0.0",
+  "description": "Manifiesto de ejemplo con Big Buck Bunny, vídeo libre de derechos.",
+  "baseUrl": "http://127.0.0.1:8787",
+  "languages": ["es", "en"],
+  "capabilities": ["search", "anime-info", "episodes", "stream-sources"]
+}
