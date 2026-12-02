@@ -40,7 +40,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [x] Home: sección "En emisión" con el catálogo público de AniList, ordenado por popularidad.
   - [x] Home: biblioteca personal con filtros por estado.
   - [x] Buscador global con filtros (género, año, formato, estado).
-  - [ ] Ficha de detalle del anime (sinopsis, lista de episodios, progreso).
+  - [x] Ficha de detalle del anime (sinopsis, lista de episodios, progreso).
 - [ ] Tests de integración con mocks de las APIs de AniList y MAL.
 
 ---

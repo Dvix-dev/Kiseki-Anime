@@ -25,8 +25,12 @@ function resultMeta(item: SearchResult): string {
   return parts.filter((part) => part !== null).join(" · ");
 }
 
+interface GlobalSearchProps {
+  onSelect?: (animeId: number) => void;
+}
+
 /** Buscador global del catálogo público con filtros de género, año, formato y estado. */
-export function GlobalSearch() {
+export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
   const desktop = isDesktopRuntime();
   const [draft, setDraft] = useState<SearchFilters>({ ...EMPTY_SEARCH_FILTERS });
   const [results, setResults] = useState<SearchResult[] | null>(null);
@@ -164,21 +168,27 @@ export function GlobalSearch() {
           </p>
           <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
             {results.map((item) => (
-              <li key={item.id} className="space-y-2">
-                {item.coverUrl ? (
-                  <img
-                    src={item.coverUrl}
-                    alt={`Portada de ${item.title}`}
-                    loading="lazy"
-                    className="aspect-[2/3] w-full rounded-lg border border-oled-border object-cover"
-                  />
-                ) : (
-                  <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg border border-oled-border text-xs text-slate-600">
-                    Sin portada
-                  </div>
-                )}
-                <p className="line-clamp-2 text-sm text-white">{item.title}</p>
-                <p className="text-xs text-slate-500">{resultMeta(item)}</p>
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="w-full space-y-2 text-left"
+                  onClick={() => onSelect?.(item.id)}
+                >
+                  {item.coverUrl ? (
+                    <img
+                      src={item.coverUrl}
+                      alt={`Portada de ${item.title}`}
+                      loading="lazy"
+                      className="aspect-[2/3] w-full rounded-lg border border-oled-border object-cover"
+                    />
+                  ) : (
+                    <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg border border-oled-border text-xs text-slate-600">
+                      Sin portada
+                    </div>
+                  )}
+                  <p className="line-clamp-2 text-sm text-white">{item.title}</p>
+                  <p className="text-xs text-slate-500">{resultMeta(item)}</p>
+                </button>
               </li>
             ))}
           </ul>

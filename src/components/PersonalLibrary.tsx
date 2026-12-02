@@ -15,8 +15,12 @@ function progressLabel(item: AnimeProgress): string {
   return item.score === null ? progress : `${progress} · ★ ${item.score}`;
 }
 
+interface PersonalLibraryProps {
+  onSelect?: (animeId: number) => void;
+}
+
 /** Biblioteca personal con filtros por estado sobre el progreso local. */
-export function PersonalLibrary() {
+export function PersonalLibrary({ onSelect }: PersonalLibraryProps = {}) {
   const [items, setItems] = useState<AnimeProgress[] | null>(null);
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [error, setError] = useState<string | null>(null);
@@ -90,12 +94,18 @@ export function PersonalLibrary() {
           ) : (
             <ul className="divide-y divide-oled-border">
               {visible.map((item) => (
-                <li key={item.animeId} className="flex items-center justify-between gap-4 py-3">
-                  <div>
-                    <p className="text-sm text-white">{item.title}</p>
-                    <p className="text-xs text-slate-500">{progressLabel(item)}</p>
-                  </div>
-                  <span className="badge">{STATUS_LABELS[item.status]}</span>
+                <li key={item.animeId}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center justify-between gap-4 py-3 text-left"
+                    onClick={() => onSelect?.(item.animeId)}
+                  >
+                    <div>
+                      <p className="text-sm text-white">{item.title}</p>
+                      <p className="text-xs text-slate-500">{progressLabel(item)}</p>
+                    </div>
+                    <span className="badge">{STATUS_LABELS[item.status]}</span>
+                  </button>
                 </li>
               ))}
             </ul>

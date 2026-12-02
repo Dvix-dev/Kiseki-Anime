@@ -181,6 +181,43 @@ fn search_without_text_sorts_by_popularity_and_omits_empty_filters() {
 }
 
 #[test]
+fn detail_returns_synopsis_and_episode_metadata() {
+    let payload = r#"{"data":{"Media":{
+        "id":21,"title":{"userPreferred":"Frieren"},
+        "description":"Una maga <i>elfa</i>.<br>Viaja al norte.",
+        "coverImage":{"large":"https://example.com/frieren.jpg"},
+        "bannerImage":"https://example.com/frieren-banner.jpg",
+        "episodes":28,"duration":24,"format":"TV","status":"FINISHED",
+        "seasonYear":2023,"averageScore":87,"genres":["Adventure","Fantasy"]
+    }}}"#;
+
+    let (base, handle) = mock_server(vec![("200 OK", payload)]);
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+    let detail = client.detail(21).expect("ficha");
+
+    assert_eq!(detail.title, "Frieren");
+    assert_eq!(
+        detail.description.as_deref(),
+        Some("Una maga elfa.\nViaja al norte.")
+    );
+    assert_eq!(
+        detail.banner_url.as_deref(),
+        Some("https://example.com/frieren-banner.jpg")
+    );
+    assert_eq!(detail.episodes, Some(28));
+    assert_eq!(detail.duration, Some(24));
+    assert_eq!(detail.season_year, Some(2023));
+    assert_eq!(detail.average_score, Some(87));
+    assert_eq!(detail.genres, vec!["Adventure", "Fantasy"]);
+
+    let requests = handle.join().expect("servidor");
+    assert!(requests[0].contains("Media(id:"));
+    assert!(requests[0].contains(r#""id":21"#));
+    assert!(!requests[0].contains("Bearer"));
+}
+
+#[test]
 fn viewer_requires_a_stored_token() {
     let database = Database::open_in_memory().expect("base de datos");
     let client = AniListClient::with_endpoint("http://127.0.0.1:9/graphql");

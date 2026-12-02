@@ -3,8 +3,12 @@ import { useEffect, useState } from "react";
 import { fetchAiringAnime, type AiringAnime } from "../services/catalog";
 import { isDesktopRuntime } from "../services/auth";
 
+interface AiringNowProps {
+  onSelect?: (animeId: number) => void;
+}
+
 /** Sección «En emisión» con el catálogo de AniList, ordenado por popularidad. */
-export function AiringNow() {
+export function AiringNow({ onSelect }: AiringNowProps = {}) {
   const desktop = isDesktopRuntime();
   const [items, setItems] = useState<AiringAnime[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,23 +48,29 @@ export function AiringNow() {
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {items.map((item) => (
-            <li key={item.id} className="space-y-2">
-              {item.coverUrl ? (
-                <img
-                  src={item.coverUrl}
-                  alt={`Portada de ${item.title}`}
-                  loading="lazy"
-                  className="aspect-[2/3] w-full rounded-lg border border-oled-border object-cover"
-                />
-              ) : (
-                <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg border border-oled-border text-xs text-slate-600">
-                  Sin portada
-                </div>
-              )}
-              <p className="line-clamp-2 text-sm text-white">{item.title}</p>
-              <p className="text-xs text-slate-500">
-                {item.episodes === null ? "Episodios por anunciar" : `${item.episodes} episodios`}
-              </p>
+            <li key={item.id}>
+              <button
+                type="button"
+                className="w-full space-y-2 text-left"
+                onClick={() => onSelect?.(item.id)}
+              >
+                {item.coverUrl ? (
+                  <img
+                    src={item.coverUrl}
+                    alt={`Portada de ${item.title}`}
+                    loading="lazy"
+                    className="aspect-[2/3] w-full rounded-lg border border-oled-border object-cover"
+                  />
+                ) : (
+                  <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg border border-oled-border text-xs text-slate-600">
+                    Sin portada
+                  </div>
+                )}
+                <p className="line-clamp-2 text-sm text-white">{item.title}</p>
+                <p className="text-xs text-slate-500">
+                  {item.episodes === null ? "Episodios por anunciar" : `${item.episodes} episodios`}
+                </p>
+              </button>
             </li>
           ))}
         </ul>

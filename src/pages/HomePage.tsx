@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 import { AiringNow } from "../components/AiringNow";
+import { AnimeDetail } from "../components/AnimeDetail";
 import { ContinueWatching } from "../components/ContinueWatching";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { PersonalLibrary } from "../components/PersonalLibrary";
@@ -6,8 +9,10 @@ import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
 import { TRACKING_PROVIDERS } from "../services/tracking";
 
-/** Pantalla de inicio. En fases posteriores alojará "Seguir viendo" y el catálogo. */
+/** Pantalla de inicio: seguimiento, biblioteca, catálogo y ficha de detalle. */
 export function HomePage() {
+  const [selectedAnime, setSelectedAnime] = useState<number | null>(null);
+
   return (
     <div className="space-y-6">
       <section className="space-y-2">
@@ -28,13 +33,17 @@ export function HomePage() {
         ))}
       </section>
 
+      {selectedAnime === null ? null : (
+        <AnimeDetail animeId={selectedAnime} onClose={() => setSelectedAnime(null)} />
+      )}
+
       <ContinueWatching />
 
-      <PersonalLibrary />
+      <PersonalLibrary onSelect={setSelectedAnime} />
 
-      <AiringNow />
+      <AiringNow onSelect={setSelectedAnime} />
 
-      <GlobalSearch />
+      <GlobalSearch onSelect={setSelectedAnime} />
 
       {TRACKING_PROVIDERS.map((provider) => (
         <TrackingCard key={provider.id} provider={provider} />

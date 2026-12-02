@@ -28,6 +28,8 @@ const TRENDING_QUERY: &str = "query Trending { Page(page: 1, perPage: 20) { medi
 
 const SEARCH_QUERY: &str = "query Search($search: String, $genre: String, $year: Int, $format: MediaFormat, $status: MediaStatus, $sort: [MediaSort]) { Page(page: 1, perPage: 30) { media(search: $search, type: ANIME, genre: $genre, seasonYear: $year, format: $format, status: $status, sort: $sort) { id title { userPreferred } coverImage { large } episodes format status seasonYear averageScore } } }";
 
+const DETAIL_QUERY: &str = "query Detail($id: Int) { Media(id: $id, type: ANIME) { id title { userPreferred } description(asHtml: false) coverImage { large } bannerImage episodes duration format status seasonYear averageScore genres } }";
+
 /// Entrada de la biblioteca del usuario ya normalizada.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -72,6 +74,37 @@ pub struct MediaSummary {
     /// Puntuación media de la comunidad (0-100).
     #[serde(default)]
     pub average_score: Option<i64>,
+}
+
+/// Ficha completa de un anime del catálogo público.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaDetail {
+    /// ID del anime en AniList.
+    pub id: i64,
+    /// Título preferido por el usuario.
+    pub title: String,
+    /// Sinopsis sin etiquetas HTML, si AniList la tiene.
+    pub description: Option<String>,
+    /// Portada vertical.
+    pub cover_url: Option<String>,
+    /// Imagen de cabecera, si existe.
+    pub banner_url: Option<String>,
+    /// Total de episodios, si se conoce.
+    pub episodes: Option<i64>,
+    /// Duración de cada episodio en minutos.
+    pub duration: Option<i64>,
+    /// Formato de emisión (`TV`, `MOVIE`…).
+    pub format: Option<String>,
+    /// Estado de emisión en AniList.
+    pub status: Option<String>,
+    /// Año de la temporada de estreno.
+    pub season_year: Option<i64>,
+    /// Puntuación media de la comunidad (0-100).
+    pub average_score: Option<i64>,
+    /// Géneros del título.
+    #[serde(default)]
+    pub genres: Vec<String>,
 }
 
 /// Filtros del buscador global; los campos vacíos no acotan la búsqueda.
@@ -267,6 +300,17 @@ impl AniListClient {
             .collect())
     }
 
+    /// Recupera la ficha de un anime concreto del catálogo público.
+    pub fn detail(&self, media_id: i64) -> Result<MediaDetail, TrackingError> {
+        let payload: DetailPayload =
+            self.send(DETAIL_QUERY, serde_json::json!({ "id": media_id }), None)?;
+
+        payload
+            .media
+            .map(MediaDetailNode::into_detail)
+            .ok_or_else(|| TrackingError::InvalidResponse("falta el campo Media".to_string()))
+    }
+
     /// Envía el progreso de un anime a la lista del usuario.
     pub fn save_entry(
         &self,
@@ -439,6 +483,12 @@ struct GraphQlError {
 }
 
 #[derive(Debug, Deserialize)]
+struct DetailPayload {
+    #[serde(rename = "Media")]
+    media: Option<MediaDetailNode>,
+}
+
+#[derive(Debug, Deserialize)]
 struct PagePayload {
     #[serde(rename = "Page")]
     page: Option<Page>,
@@ -467,6 +517,75 @@ struct MediaSummaryNode {
     season_year: Option<i64>,
     #[serde(default, rename = "averageScore")]
     average_score: Option<i64>,
+}
+
+/// Sustituye los saltos de línea HTML de la sinopsis por saltos reales.
+fn clean_description(value: Option<String>) -> Option<String> {
+    let text = value?;
+    let text = text
+        .replace("<br>", "\n")
+        .replace("<br />", "\n")
+        .replace("<br/>", "\n")
+        .replace("<i>", "")
+        .replace("</i>", "")
+        .replace("<b>", "")
+        .replace("</b>", "");
+    let text = text.trim().to_string();
+
+    (!text.is_empty()).then_some(text)
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct MediaDetailNode {
+    id: i64,
+    #[serde(default)]
+    title: Option<MediaTitle>,
+    #[serde(default)]
+    description: Option<String>,
+    #[serde(default)]
+    cover_image: Option<CoverImage>,
+    #[serde(default)]
+    banner_image: Option<String>,
+    #[serde(default)]
+    episodes: Option<i64>,
+    #[serde(default)]
+    duration: Option<i64>,
+    #[serde(default)]
+    format: Option<String>,
+    #[serde(default)]
+    status: Option<String>,
+    #[serde(default)]
+    season_year: Option<i64>,
+    #[serde(default)]
+    average_score: Option<i64>,
+    #[serde(default)]
+    genres: Vec<String>,
+}
+
+impl MediaDetailNode {
+    fn into_detail(self) -> MediaDetail {
+        let title = self
+            .title
+            .and_then(|title| title.user_preferred)
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| format!("Anime {}", self.id));
+
+        MediaDetail {
+            id: self.id,
+            title,
+            description: clean_description(self.description),
+            cover_url: self.cover_image.and_then(|cover| cover.large),
+            banner_url: self.banner_image,
+            episodes: self.episodes,
+            duration: self.duration,
+            format: self.format,
+            status: self.status,
+            season_year: self.season_year,
+            average_score: self.average_score,
+            genres: self.genres,
+        }
+    }
 }
 
 impl MediaSummaryNode {
