@@ -5,6 +5,23 @@
 @layer base {
   :root {
     color-scheme: dark;
+
+    /* Superficies del tema OLED (predeterminado). */
+    --oled-black: 0 0 0;
+    --oled-surface: 10 10 12;
+    --oled-raised: 18 18 22;
+    --oled-border: 35 35 43;
+
+    /* Acento violeta Kiseki; la UI puede sobrescribirlo. */
+    --accent: 184 166 255;
+    --accent-strong: 124 92 255;
+  }
+
+  :root[data-theme="dark"] {
+    --oled-black: 9 9 11;
+    --oled-surface: 18 18 22;
+    --oled-raised: 28 28 34;
+    --oled-border: 47 47 58;
   }
 
   html,

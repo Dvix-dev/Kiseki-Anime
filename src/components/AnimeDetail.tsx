@@ -166,7 +166,7 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
                       key={episode}
                       className={`rounded-lg border px-2 py-1 text-center text-xs ${
                         watched
-                          ? "border-indigo-400 bg-indigo-500/20 text-white"
+                          ? "border-kiseki-500 bg-kiseki-500/20 text-white"
                           : "border-oled-border bg-oled-raised text-slate-400"
                       }`}
                     >

@@ -5,19 +5,17 @@ export default {
     extend: {
       colors: {
         oled: {
-          black: "#000000",
-          surface: "#0a0a0c",
-          raised: "#121216",
-          border: "#23232b",
+          black: "rgb(var(--oled-black) / <alpha-value>)",
+          surface: "rgb(var(--oled-surface) / <alpha-value>)",
+          raised: "rgb(var(--oled-raised) / <alpha-value>)",
+          border: "rgb(var(--oled-border) / <alpha-value>)",
         },
         kiseki: {
-          50: "#f2f0ff",
-          100: "#e6e1ff",
-          300: "#b8a6ff",
-          400: "#9b82ff",
-          500: "#7c5cff",
-          600: "#6a45e6",
-          700: "#5433b8",
+          300: "rgb(var(--accent) / <alpha-value>)",
+          400: "rgb(var(--accent) / <alpha-value>)",
+          500: "rgb(var(--accent) / <alpha-value>)",
+          600: "rgb(var(--accent-strong) / <alpha-value>)",
+          700: "rgb(var(--accent-strong) / <alpha-value>)",
         },
       },
       fontFamily: {

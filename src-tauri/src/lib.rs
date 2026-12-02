@@ -17,6 +17,7 @@ pub mod auth;
 pub mod db;
 pub mod extensions;
 pub mod player;
+pub mod settings;
 pub mod sync;
 pub mod tracking;
 
@@ -28,6 +29,7 @@ use extensions::ManifestLoader;
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::QualityProfile;
+use settings::ThemePreferences;
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
     AniListClient, MediaDetail, MediaSummary, SearchFilters, TrackingError, Viewer,
@@ -473,6 +475,27 @@ fn set_playback_profile(
     Ok(profile)
 }
 
+/// Tema y color de acento guardados por el usuario.
+#[tauri::command]
+fn theme_preferences(state: State<'_, AppState>) -> Result<ThemePreferences, String> {
+    let database = lock_db(&state)?;
+
+    ThemePreferences::load(&database).map_err(|error| error.to_string())
+}
+
+/// Guarda el tema y el color de acento elegidos.
+#[tauri::command]
+fn set_theme_preferences(
+    state: State<'_, AppState>,
+    preferences: ThemePreferences,
+) -> Result<ThemePreferences, String> {
+    let database = lock_db(&state)?;
+
+    preferences
+        .save(&database)
+        .map_err(|error| error.to_string())
+}
+
 /// Escribe una copia de seguridad de ajustes, progreso y extensiones.
 #[tauri::command]
 fn backup_export(state: State<'_, AppState>, path: String) -> Result<BackupSummary, String> {
@@ -659,6 +682,8 @@ pub fn run() {
             mal_disconnect,
             playback_profile,
             set_playback_profile,
+            theme_preferences,
+            set_theme_preferences,
             backup_export,
             backup_import,
             external_player_path,

@@ -79,7 +79,7 @@ export function PersonalLibrary({ onSelect }: PersonalLibraryProps = {}) {
                 aria-pressed={filter === status}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   filter === status
-                    ? "border-indigo-400 bg-indigo-500/20 text-white"
+                    ? "border-kiseki-500 bg-kiseki-500/20 text-white"
                     : "border-oled-border bg-oled-raised text-slate-300 hover:text-white"
                 }`}
                 onClick={() => setFilter(status)}

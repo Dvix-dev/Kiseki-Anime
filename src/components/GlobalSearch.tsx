@@ -144,7 +144,7 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
 
         <button
           type="submit"
-          className="rounded-lg border border-indigo-400 bg-indigo-500/20 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 lg:col-span-5 lg:justify-self-start"
+          className="rounded-lg border border-kiseki-500 bg-kiseki-500/20 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 lg:col-span-5 lg:justify-self-start"
           disabled={!desktop || loading}
         >
           {loading ? "Buscando…" : "Buscar"}

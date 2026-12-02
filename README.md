@@ -89,6 +89,8 @@ El reproductor externo se configura con la ruta de su ejecutable (por ejemplo, `
 
 Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList.
 
+La apariencia ofrece tema OLED (predeterminado), Grafito y seguimiento del sistema, además de cinco colores de acento. El tema y el acento se guardan en SQLite y se aplican al arrancar.
+
 ### Tests
 
 ```bash

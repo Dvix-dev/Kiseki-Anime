@@ -9,6 +9,7 @@ import { ExtensionsCard } from "../components/ExtensionsCard";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { PersonalLibrary } from "../components/PersonalLibrary";
 import { PlaybackProfileCard } from "../components/PlaybackProfileCard";
+import { ThemeCard } from "../components/ThemeCard";
 import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
 import { TRACKING_PROVIDERS } from "../services/tracking";
@@ -50,6 +51,8 @@ export function HomePage() {
       <GlobalSearch onSelect={setSelectedAnime} />
 
       <PlaybackProfileCard />
+
+      <ThemeCard />
 
       <ExternalPlayerCard />
 

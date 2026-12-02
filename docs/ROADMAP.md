@@ -95,7 +95,7 @@ Objetivo: Fluidez táctil y delegación limpia a reproductores externos de alto 
 ## Fase 5: Pulido, Rendimiento y Lanzamiento v1.0
 Objetivo: Preparar Kiseki Anime para el público general.
 
-- [ ] Sistema de temas (Modo Oscuro OLED por defecto + colores de acento personalizables).
+- [x] Sistema de temas (Modo Oscuro OLED por defecto + colores de acento personalizables).
 - [~] Exportación e importación de copias de seguridad (ajustes, historial local y lista de repos de extensiones).
   - [x] Copia JSON versionada con ajustes, progreso y extensiones (incluido su manifiesto), con importación fusionada y sin tokens.
   - [ ] Diálogo nativo de archivos y copias automáticas programadas.
