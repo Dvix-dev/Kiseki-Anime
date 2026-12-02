@@ -6,6 +6,7 @@
 //! controlan con `PRAGMA user_version`, por lo que abrir una base ya migrada no
 //! vuelve a aplicar cambios.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
@@ -13,6 +14,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub mod backup;
 mod sync_queue;
 mod tokens;
 
@@ -291,6 +293,24 @@ impl Database {
             .optional()?;
 
         Ok(value)
+    }
+
+    /// Devuelve todos los ajustes de usuario ordenados por clave.
+    pub fn list_settings(&self) -> DbResult<BTreeMap<String, String>> {
+        let mut statement = self
+            .conn
+            .prepare("SELECT key, value FROM user_settings ORDER BY key")?;
+        let rows = statement.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        let mut settings = BTreeMap::new();
+
+        for row in rows {
+            let (key, value) = row?;
+            settings.insert(key, value);
+        }
+
+        Ok(settings)
     }
 
     /// Elimina un ajuste. Devuelve si existía.

@@ -22,6 +22,7 @@ pub mod tracking;
 
 use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
+use db::backup::{export_backup, import_backup, BackupSummary};
 use db::{AnimeProgress, Database, InstalledExtension};
 use extensions::ManifestLoader;
 use player::aniskip::{AniSkipClient, SkipTime};
@@ -472,6 +473,22 @@ fn set_playback_profile(
     Ok(profile)
 }
 
+/// Escribe una copia de seguridad de ajustes, progreso y extensiones.
+#[tauri::command]
+fn backup_export(state: State<'_, AppState>, path: String) -> Result<BackupSummary, String> {
+    let database = lock_db(&state)?;
+
+    export_backup(&database, &path).map_err(|error| error.to_string())
+}
+
+/// Fusiona una copia de seguridad con los datos actuales.
+#[tauri::command]
+fn backup_import(state: State<'_, AppState>, path: String) -> Result<BackupSummary, String> {
+    let database = lock_db(&state)?;
+
+    import_backup(&database, &path).map_err(|error| error.to_string())
+}
+
 /// Ruta configurada del reproductor externo, si la hay.
 #[tauri::command]
 fn external_player_path(state: State<'_, AppState>) -> Result<Option<String>, String> {
@@ -642,6 +659,8 @@ pub fn run() {
             mal_disconnect,
             playback_profile,
             set_playback_profile,
+            backup_export,
+            backup_import,
             external_player_path,
             set_external_player_path,
             external_player_launch,

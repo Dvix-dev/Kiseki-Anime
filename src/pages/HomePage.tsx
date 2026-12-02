@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { AiringNow } from "../components/AiringNow";
+import { BackupCard } from "../components/BackupCard";
 import { AnimeDetail } from "../components/AnimeDetail";
 import { ContinueWatching } from "../components/ContinueWatching";
 import { ExternalPlayerCard } from "../components/ExternalPlayerCard";
@@ -51,6 +52,8 @@ export function HomePage() {
       <PlaybackProfileCard />
 
       <ExternalPlayerCard />
+
+      <BackupCard />
 
       <ExtensionsCard />
 

@@ -87,6 +87,8 @@ El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) 
 
 El reproductor externo se configura con la ruta de su ejecutable (por ejemplo, `mpv`) y se lanza con `--start`, `--sub-file` y `--force-media-title`; la ruta también se guarda en SQLite.
 
+Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList.
+
 ### Tests
 
 ```bash
