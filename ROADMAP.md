@@ -19,7 +19,7 @@ Objetivo: Dejar el repositorio blindado, testeable y listo para escalar en PC y 
 ## Fase 1: Tracking, Catálogo y Sincronización Total
 Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 
-- [ ] Implementar autenticación OAuth2 con **AniList** (API principal por velocidad y flexibilidad).
+- [~] Implementar autenticación OAuth2 con **AniList** (API principal por velocidad y flexibilidad).
 - [ ] Implementar soporte secundario de sincronización con **MyAnimeList (MAL)**.
 - [ ] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
 - [ ] Implementar modo offline con cola de sincronización automática al recuperar conexión.

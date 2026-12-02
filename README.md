@@ -85,6 +85,8 @@ pnpm tauri dev
 pnpm tauri build
 ```
 
+Para conectar tu cuenta de AniList, rellena `ANILIST_CLIENT_ID` y `ANILIST_CLIENT_SECRET` en `.env` y registra en AniList la redirect URI exacta de `ANILIST_REDIRECT_URI` (`http://127.0.0.1:1421/auth/anilist/callback` por defecto). El token se guarda solo en la base SQLite local.
+
 ### Tests
 
 ```bash
