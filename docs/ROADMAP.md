@@ -76,7 +76,9 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
   - [~] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
     - [x] Umbral de finalización (85%) y guardado del segundo exacto en SQLite.
     - [ ] Marcar el episodio y avanzar el progreso desde el motor de reproducción.
-- [ ] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
+- [~] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
+  - [x] Lanzador de reproductor externo con URL, subtítulos, título y segundo de inicio, con la ruta guardada en SQLite.
+  - [ ] Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie (requiere el motor de reproducción).
 
 ---
 

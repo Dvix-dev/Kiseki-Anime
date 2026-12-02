@@ -85,6 +85,8 @@ El backend consulta la API pública de AniSkip para obtener los tramos de intro 
 
 El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en la pantalla de inicio y se guarda en SQLite; el motor libmpv lo aplicará al reproducir.
 
+El reproductor externo se configura con la ruta de su ejecutable (por ejemplo, `mpv`) y se lanza con `--start`, `--sub-file` y `--force-media-title`; la ruta también se guarda en SQLite.
+
 ### Tests
 
 ```bash

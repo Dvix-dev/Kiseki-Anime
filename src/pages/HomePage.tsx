@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AiringNow } from "../components/AiringNow";
 import { AnimeDetail } from "../components/AnimeDetail";
 import { ContinueWatching } from "../components/ContinueWatching";
+import { ExternalPlayerCard } from "../components/ExternalPlayerCard";
 import { ExtensionsCard } from "../components/ExtensionsCard";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { PersonalLibrary } from "../components/PersonalLibrary";
@@ -48,6 +49,8 @@ export function HomePage() {
       <GlobalSearch onSelect={setSelectedAnime} />
 
       <PlaybackProfileCard />
+
+      <ExternalPlayerCard />
 
       <ExtensionsCard />
 

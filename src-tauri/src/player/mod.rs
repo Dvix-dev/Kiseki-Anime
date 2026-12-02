@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub mod aniskip;
+pub mod external;
 
 /// Porcentaje de reproducción a partir del cual el episodio cuenta como visto.
 pub const COMPLETION_THRESHOLD: f64 = 0.85;
@@ -25,6 +26,9 @@ pub enum PlayerError {
     /// El servicio respondió con un estado de error.
     #[error("el reproductor respondió con un error: {0}")]
     Http(String),
+    /// No se pudo lanzar el reproductor externo.
+    #[error("no se pudo lanzar el reproductor externo: {0}")]
+    Launch(String),
 }
 
 /// Indica si la posición alcanzada cubre el umbral de finalización.

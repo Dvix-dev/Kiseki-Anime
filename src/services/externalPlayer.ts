@@ -1,0 +1,47 @@
+import { invoke } from "@tauri-apps/api/core";
+
+import { isDesktopRuntime } from "./auth";
+
+/** Vídeo libre de derechos para probar el reproductor externo. */
+export const DEMO_VIDEO_URL =
+  "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4";
+
+/** Petición de reproducción para un reproductor externo. */
+export interface ExternalPlaybackRequest {
+  url: string;
+  subtitleUrl: string | null;
+  title: string | null;
+  startSeconds: number;
+}
+
+function requireDesktop(): void {
+  if (!isDesktopRuntime()) {
+    throw new Error("El reproductor externo requiere la app de escritorio");
+  }
+}
+
+/** Ruta guardada del reproductor externo, si existe. */
+export async function fetchExternalPlayerPath(): Promise<string | null> {
+  if (!isDesktopRuntime()) {
+    return null;
+  }
+
+  return invoke<string | null>("external_player_path");
+}
+
+/** Guarda o borra (con cadena vacía) la ruta del reproductor externo. */
+export async function saveExternalPlayerPath(path: string): Promise<string | null> {
+  requireDesktop();
+
+  return invoke<string | null>("set_external_player_path", { path });
+}
+
+/** Lanza el reproductor externo y devuelve el PID del proceso. */
+export async function launchExternalPlayer(
+  path: string,
+  request: ExternalPlaybackRequest,
+): Promise<number> {
+  requireDesktop();
+
+  return invoke<number>("external_player_launch", { path, request });
+}

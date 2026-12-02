@@ -25,6 +25,7 @@ use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::{AnimeProgress, Database, InstalledExtension};
 use extensions::ManifestLoader;
 use player::aniskip::{AniSkipClient, SkipTime};
+use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::QualityProfile;
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
@@ -37,6 +38,9 @@ pub const APP_NAME: &str = "Kiseki Anime";
 
 /// Clave de SQLite donde se guarda el perfil de calidad visual.
 const PLAYBACK_PROFILE_SETTING: &str = "playback_profile";
+
+/// Clave de SQLite donde se guarda la ruta del reproductor externo.
+const EXTERNAL_PLAYER_SETTING: &str = "external_player_path";
 
 /// Versión del backend, tomada del manifiesto de Cargo.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -468,6 +472,46 @@ fn set_playback_profile(
     Ok(profile)
 }
 
+/// Ruta configurada del reproductor externo, si la hay.
+#[tauri::command]
+fn external_player_path(state: State<'_, AppState>) -> Result<Option<String>, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .get_setting(EXTERNAL_PLAYER_SETTING)
+        .map_err(|error| error.to_string())
+}
+
+/// Guarda la ruta del reproductor externo; una ruta vacía la elimina.
+#[tauri::command]
+fn set_external_player_path(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<Option<String>, String> {
+    let database = lock_db(&state)?;
+    let trimmed = path.trim();
+
+    if trimmed.is_empty() {
+        database
+            .delete_setting(EXTERNAL_PLAYER_SETTING)
+            .map_err(|error| error.to_string())?;
+
+        return Ok(None);
+    }
+
+    database
+        .set_setting(EXTERNAL_PLAYER_SETTING, trimmed)
+        .map_err(|error| error.to_string())?;
+
+    Ok(Some(trimmed.to_string()))
+}
+
+/// Abre un medio en el reproductor externo indicado.
+#[tauri::command]
+fn external_player_launch(path: String, request: ExternalPlaybackRequest) -> Result<u32, String> {
+    launch_external_player(&path, &request).map_err(|error| error.to_string())
+}
+
 /// Tramos de intro y outro de un episodio según AniSkip.
 #[tauri::command]
 async fn aniskip_skip_times(
@@ -598,6 +642,9 @@ pub fn run() {
             mal_disconnect,
             playback_profile,
             set_playback_profile,
+            external_player_path,
+            set_external_player_path,
+            external_player_launch,
             aniskip_skip_times,
             extensions_list,
             extension_install_url,
