@@ -2,11 +2,12 @@
 //!
 //! La arquitectura mantiene separadas las responsabilidades:
 //! - [`auth`]: autenticación OAuth2 con los proveedores de tracking.
+//! - [`tracking`]: sincronización con AniList/MAL usando el token guardado.
 //! - [`player`]: motor de reproducción (libmpv y shaders Anime4K).
 //! - [`db`]: capa de persistencia local (SQLite).
 //! - [`extensions`]: motor agnóstico de extensiones externas.
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -16,9 +17,11 @@ pub mod auth;
 pub mod db;
 pub mod extensions;
 pub mod player;
+pub mod tracking;
 
 use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::Database;
+use tracking::anilist::{connected_viewer, AniListClient, TrackingError, Viewer};
 
 /// Nombre visible de la aplicación.
 pub const APP_NAME: &str = "Kiseki Anime";
@@ -31,7 +34,7 @@ const LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
 
 /// Estado compartido de la aplicación.
 pub struct AppState {
-    db: Mutex<Database>,
+    db: Arc<Mutex<Database>>,
 }
 
 /// Estado de la conexión con AniList expuesto al frontend.
@@ -90,6 +93,28 @@ async fn anilist_connect(state: State<'_, AppState>) -> Result<AuthStatus, Strin
     status(&database, true)
 }
 
+/// Devuelve la cuenta de AniList conectada, si la hay.
+#[tauri::command]
+async fn anilist_viewer(state: State<'_, AppState>) -> Result<Option<Viewer>, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        let oauth = AniListOAuth::from_env().ok();
+
+        match connected_viewer(&database, oauth.as_ref(), &AniListClient::new()) {
+            Ok(viewer) => Ok(Some(viewer)),
+            Err(TrackingError::NotConnected) => Ok(None),
+            Err(error) => Err(error.to_string()),
+        }
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 /// Elimina el token de AniList del equipo.
 #[tauri::command]
 fn anilist_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
@@ -110,7 +135,7 @@ pub fn run() {
             let database = Database::open(directory.join("kiseki.db"))?;
 
             app.manage(AppState {
-                db: Mutex::new(database),
+                db: Arc::new(Mutex::new(database)),
             });
 
             Ok(())
@@ -118,6 +143,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             anilist_auth_status,
             anilist_connect,
+            anilist_viewer,
             anilist_disconnect
         ])
         .run(tauri::generate_context!())

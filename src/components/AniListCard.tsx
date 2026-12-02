@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import {
   connectAniList,
   disconnectAniList,
+  fetchAniListViewer,
   fetchAniListStatus,
   isDesktopRuntime,
   type AniListStatus,
+  type AniListViewer,
 } from "../services/auth";
 
 function describeStatus(status: AniListStatus | null, desktop: boolean): string {
@@ -21,13 +23,14 @@ function describeStatus(status: AniListStatus | null, desktop: boolean): string 
     return "Falta configurar ANILIST_CLIENT_ID y ANILIST_CLIENT_SECRET en el archivo .env.";
   }
 
-  return status.connected ? "Cuenta conectada." : "Todavía no has conectado tu cuenta.";
+  return status.connected ? "Sesión iniciada." : "Todavía no has conectado tu cuenta.";
 }
 
 /** Tarjeta de conexión con AniList (OAuth2). */
 export function AniListCard() {
   const desktop = isDesktopRuntime();
   const [status, setStatus] = useState<AniListStatus | null>(null);
+  const [viewer, setViewer] = useState<AniListViewer | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,6 +54,33 @@ export function AniListCard() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    if (!status?.connected) {
+      setViewer(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    fetchAniListViewer()
+      .then((account) => {
+        if (active) {
+          setViewer(account);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(cause instanceof Error ? cause.message : String(cause));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [status?.connected]);
+
   const run = useCallback(async (action: () => Promise<AniListStatus>) => {
     setBusy(true);
     setError(null);
@@ -69,11 +99,22 @@ export function AniListCard() {
   return (
     <section className="card space-y-3">
       <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-            AniList
-          </h2>
-          <p className="mt-1 text-sm text-slate-300">{describeStatus(status, desktop)}</p>
+        <div className="flex items-center gap-3">
+          {viewer?.avatarUrl ? (
+            <img
+              src={viewer.avatarUrl}
+              alt={`Avatar de ${viewer.name}`}
+              className="h-9 w-9 rounded-full border border-oled-border"
+            />
+          ) : null}
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
+              AniList
+            </h2>
+            <p className="mt-1 text-sm text-slate-300">
+              {viewer ? `Conectado como ${viewer.name}` : describeStatus(status, desktop)}
+            </p>
+          </div>
         </div>
         <span className={status?.connected ? "badge text-emerald-300" : "badge"}>
           {status?.connected ? "Conectado" : "Sin conectar"}

@@ -7,6 +7,13 @@ export interface AniListStatus {
   expiresAt: number | null;
 }
 
+/** Cuenta autenticada en AniList. */
+export interface AniListViewer {
+  id: number;
+  name: string;
+  avatarUrl: string | null;
+}
+
 const DISCONNECTED: AniListStatus = {
   configured: false,
   connected: false,
@@ -25,6 +32,15 @@ export async function fetchAniListStatus(): Promise<AniListStatus> {
   }
 
   return invoke<AniListStatus>("anilist_auth_status");
+}
+
+/** Obtiene la cuenta conectada; `null` si no hay sesión. */
+export async function fetchAniListViewer(): Promise<AniListViewer | null> {
+  if (!isDesktopRuntime()) {
+    return null;
+  }
+
+  return invoke<AniListViewer | null>("anilist_viewer");
 }
 
 /** Abre el navegador para autorizar la cuenta y guarda el token. */
