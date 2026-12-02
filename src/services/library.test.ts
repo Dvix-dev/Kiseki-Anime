@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   fetchLocalProgress,
+  fetchMalPendingSyncCount,
   fetchPendingSyncCount,
   pullAniListLibrary,
+  pullMalLibrary,
   retryAniListSync,
+  retryMalSync,
 } from "./library";
 
 describe("servicio de biblioteca", () => {
@@ -22,5 +25,14 @@ describe("servicio de biblioteca", () => {
 
   it("rechaza el reintento de la cola fuera de la app de escritorio", async () => {
     await expect(retryAniListSync()).rejects.toThrow(/app de escritorio/);
+  });
+
+  it("no tiene cambios pendientes de MAL fuera de Tauri", async () => {
+    await expect(fetchMalPendingSyncCount()).resolves.toBe(0);
+  });
+
+  it("rechaza el reintento y la importación de MAL fuera de la app de escritorio", async () => {
+    await expect(retryMalSync()).rejects.toThrow(/app de escritorio/);
+    await expect(pullMalLibrary()).rejects.toThrow(/app de escritorio/);
   });
 });

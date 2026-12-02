@@ -27,7 +27,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [x] Cliente REST de la API v2: cuenta (`/users/@me`), biblioteca y `my_list_status`.
   - [x] Envío del progreso con la misma cola offline y sus reintentos automáticos.
   - [x] Importación con conciliación por `updated_at` (fechas ISO-8601) y herencia de la nota cuando el progreso local manda.
-  - [ ] Mostrar MyAnimeList en la interfaz: tarjeta de conexión, sincronización e importación.
+  - [x] Mostrar MyAnimeList en la interfaz: tarjeta de conexión genérica por proveedor, sincronización e importación de la biblioteca.
 - [x] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
   - [x] Envío del progreso local a AniList con `SaveMediaListEntry` y traducción de estados.
   - [x] Sincronización inversa: importar la biblioteca de AniList respetando los cambios locales pendientes.

@@ -47,3 +47,30 @@ export async function pullAniListLibrary(): Promise<PullOutcome> {
 
   return invoke<PullOutcome>("anilist_pull_list");
 }
+
+/** Número de cambios locales pendientes de enviar a MyAnimeList. */
+export async function fetchMalPendingSyncCount(): Promise<number> {
+  if (!isDesktopRuntime()) {
+    return 0;
+  }
+
+  return invoke<number>("mal_pending_sync");
+}
+
+/** Reintenta solo la cola pendiente de MyAnimeList. */
+export async function retryMalSync(): Promise<SyncOutcome> {
+  if (!isDesktopRuntime()) {
+    throw new Error("La sincronización con MyAnimeList requiere la app de escritorio");
+  }
+
+  return invoke<SyncOutcome>("mal_retry_sync");
+}
+
+/** Importa la biblioteca de MyAnimeList al progreso local. */
+export async function pullMalLibrary(): Promise<PullOutcome> {
+  if (!isDesktopRuntime()) {
+    throw new Error("La importación de la biblioteca requiere la app de escritorio");
+  }
+
+  return invoke<PullOutcome>("mal_pull_list");
+}

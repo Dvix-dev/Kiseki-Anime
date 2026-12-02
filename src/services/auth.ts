@@ -1,20 +1,20 @@
 import { invoke } from "@tauri-apps/api/core";
 
-/** Estado de la conexión con AniList devuelto por el backend. */
-export interface AniListStatus {
+/** Estado de la conexión con un proveedor de tracking. */
+export interface TrackingStatus {
   configured: boolean;
   connected: boolean;
   expiresAt: number | null;
 }
 
-/** Cuenta autenticada en AniList. */
-export interface AniListViewer {
+/** Cuenta autenticada en un proveedor de tracking. */
+export interface TrackingViewer {
   id: number;
   name: string;
   avatarUrl: string | null;
 }
 
-const DISCONNECTED: AniListStatus = {
+const DISCONNECTED: TrackingStatus = {
   configured: false,
   connected: false,
   expiresAt: null,
@@ -26,12 +26,12 @@ export function isDesktopRuntime(): boolean {
 }
 
 /** Consulta el estado de la conexión; fuera de Tauri devuelve "sin conectar". */
-export async function fetchAniListStatus(): Promise<AniListStatus> {
+export async function fetchAniListStatus(): Promise<TrackingStatus> {
   if (!isDesktopRuntime()) {
     return DISCONNECTED;
   }
 
-  return invoke<AniListStatus>("anilist_auth_status");
+  return invoke<TrackingStatus>("anilist_auth_status");
 }
 
 /** Resultado de un intento de sincronización. */
@@ -42,21 +42,21 @@ export interface SyncOutcome {
 }
 
 /** Obtiene la cuenta conectada; `null` si no hay sesión. */
-export async function fetchAniListViewer(): Promise<AniListViewer | null> {
+export async function fetchAniListViewer(): Promise<TrackingViewer | null> {
   if (!isDesktopRuntime()) {
     return null;
   }
 
-  return invoke<AniListViewer | null>("anilist_viewer");
+  return invoke<TrackingViewer | null>("anilist_viewer");
 }
 
 /** Abre el navegador para autorizar la cuenta y guarda el token. */
-export async function connectAniList(): Promise<AniListStatus> {
+export async function connectAniList(): Promise<TrackingStatus> {
   if (!isDesktopRuntime()) {
     throw new Error("La conexión con AniList requiere la app de escritorio");
   }
 
-  return invoke<AniListStatus>("anilist_connect");
+  return invoke<TrackingStatus>("anilist_connect");
 }
 
 /** Envía el progreso local pendiente a AniList. */
@@ -69,10 +69,10 @@ export async function syncAniListProgress(): Promise<SyncOutcome> {
 }
 
 /** Elimina el token de AniList del equipo. */
-export async function disconnectAniList(): Promise<AniListStatus> {
+export async function disconnectAniList(): Promise<TrackingStatus> {
   if (!isDesktopRuntime()) {
     throw new Error("La conexión con AniList requiere la app de escritorio");
   }
 
-  return invoke<AniListStatus>("anilist_disconnect");
+  return invoke<TrackingStatus>("anilist_disconnect");
 }

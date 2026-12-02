@@ -1,17 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  connectAniList,
-  disconnectAniList,
-  fetchAniListViewer,
-  fetchAniListStatus,
-  isDesktopRuntime,
-  syncAniListProgress,
-  type AniListStatus,
-  type AniListViewer,
-} from "../services/auth";
+import { isDesktopRuntime, type TrackingStatus, type TrackingViewer } from "../services/auth";
+import type { TrackingProvider } from "../services/tracking";
 
-function describeStatus(status: AniListStatus | null, desktop: boolean): string {
+function describeStatus(
+  provider: TrackingProvider,
+  status: TrackingStatus | null,
+  desktop: boolean,
+): string {
   if (!desktop) {
     return "La conexión se gestiona desde la app de escritorio.";
   }
@@ -21,17 +17,17 @@ function describeStatus(status: AniListStatus | null, desktop: boolean): string 
   }
 
   if (!status.configured) {
-    return "Falta configurar ANILIST_CLIENT_ID y ANILIST_CLIENT_SECRET en el archivo .env.";
+    return `Falta configurar ${provider.configHint} en el archivo .env.`;
   }
 
   return status.connected ? "Sesión iniciada." : "Todavía no has conectado tu cuenta.";
 }
 
-/** Tarjeta de conexión con AniList (OAuth2). */
-export function AniListCard() {
+/** Tarjeta de conexión y sincronización con un proveedor de tracking (OAuth2). */
+export function TrackingCard({ provider }: { provider: TrackingProvider }) {
   const desktop = isDesktopRuntime();
-  const [status, setStatus] = useState<AniListStatus | null>(null);
-  const [viewer, setViewer] = useState<AniListViewer | null>(null);
+  const [status, setStatus] = useState<TrackingStatus | null>(null);
+  const [viewer, setViewer] = useState<TrackingViewer | null>(null);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -40,7 +36,8 @@ export function AniListCard() {
   useEffect(() => {
     let active = true;
 
-    fetchAniListStatus()
+    provider
+      .fetchStatus()
       .then((value) => {
         if (active) {
           setStatus(value);
@@ -55,7 +52,7 @@ export function AniListCard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [provider]);
 
   useEffect(() => {
     let active = true;
@@ -67,7 +64,8 @@ export function AniListCard() {
       };
     }
 
-    fetchAniListViewer()
+    provider
+      .fetchViewer()
       .then((account) => {
         if (active) {
           setViewer(account);
@@ -82,9 +80,9 @@ export function AniListCard() {
     return () => {
       active = false;
     };
-  }, [status?.connected]);
+  }, [provider, status?.connected]);
 
-  const run = useCallback(async (action: () => Promise<AniListStatus>) => {
+  const run = useCallback(async (action: () => Promise<TrackingStatus>) => {
     setBusy(true);
     setError(null);
 
@@ -103,7 +101,7 @@ export function AniListCard() {
     setSyncMessage(null);
 
     try {
-      const outcome = await syncAniListProgress();
+      const outcome = await provider.sync();
       setSyncMessage(
         outcome.lastError
           ? `Sincronizados ${outcome.synced}. Quedan ${outcome.pending}: ${outcome.lastError}`
@@ -114,7 +112,7 @@ export function AniListCard() {
     } finally {
       setSyncing(false);
     }
-  }, []);
+  }, [provider]);
 
   const canAct = desktop && status?.configured === true && !busy;
 
@@ -131,10 +129,10 @@ export function AniListCard() {
           ) : null}
           <div>
             <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-              AniList
+              {provider.label}
             </h2>
             <p className="mt-1 text-sm text-slate-300">
-              {viewer ? `Conectado como ${viewer.name}` : describeStatus(status, desktop)}
+              {viewer ? `Conectado como ${viewer.name}` : describeStatus(provider, status, desktop)}
             </p>
           </div>
         </div>
@@ -151,9 +149,9 @@ export function AniListCard() {
           type="button"
           className="rounded-lg bg-kiseki-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
           disabled={!canAct}
-          onClick={() => void run(connectAniList)}
+          onClick={() => void run(() => provider.connect())}
         >
-          {busy ? "Esperando autorización…" : "Conectar AniList"}
+          {busy ? "Esperando autorización…" : `Conectar ${provider.label}`}
         </button>
 
         {status?.connected ? (
@@ -161,7 +159,7 @@ export function AniListCard() {
             type="button"
             className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
             disabled={!desktop || busy}
-            onClick={() => void run(disconnectAniList)}
+            onClick={() => void run(() => provider.disconnect())}
           >
             Desconectar
           </button>

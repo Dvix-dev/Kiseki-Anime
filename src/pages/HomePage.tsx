@@ -1,6 +1,7 @@
-import { AniListCard } from "../components/AniListCard";
 import { ContinueWatching } from "../components/ContinueWatching";
+import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
+import { TRACKING_PROVIDERS } from "../services/tracking";
 
 /** Pantalla de inicio. En fases posteriores alojará "Seguir viendo" y el catálogo. */
 export function HomePage() {
@@ -26,7 +27,9 @@ export function HomePage() {
 
       <ContinueWatching />
 
-      <AniListCard />
+      {TRACKING_PROVIDERS.map((provider) => (
+        <TrackingCard key={provider.id} provider={provider} />
+      ))}
 
       <section className="card">
         <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">

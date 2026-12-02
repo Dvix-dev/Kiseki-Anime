@@ -3,9 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 import { isDesktopRuntime } from "../services/auth";
 import {
   fetchLocalProgress,
+  fetchMalPendingSyncCount,
   fetchPendingSyncCount,
   pullAniListLibrary,
+  pullMalLibrary,
   retryAniListSync,
+  retryMalSync,
 } from "../services/library";
 import type { AnimeProgress } from "../types";
 
@@ -17,17 +20,24 @@ const STATUS_LABELS: Record<AnimeProgress["status"], string> = {
   planning: "Pendiente",
 };
 
+type ImportSource = "anilist" | "mal";
+
+const SOURCE_LABELS: Record<ImportSource, string> = {
+  anilist: "AniList",
+  mal: "MyAnimeList",
+};
+
 function progressLabel(item: AnimeProgress): string {
   const progress = `Episodio ${item.episode} / ${item.totalEpisodes ?? "?"}`;
 
   return item.score === null ? progress : `${progress} · ★ ${item.score}`;
 }
 
-/** Lista "Seguir viendo" con el progreso local e importación desde AniList. */
+/** Lista "Seguir viendo" con el progreso local e importación desde los proveedores. */
 export function ContinueWatching() {
   const desktop = isDesktopRuntime();
   const [items, setItems] = useState<AnimeProgress[] | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState<ImportSource | null>(null);
   const [pending, setPending] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,18 +60,35 @@ export function ContinueWatching() {
     }
 
     try {
-      const count = await fetchPendingSyncCount();
-      setPending(count);
+      const [aniList, mal] = await Promise.all([
+        fetchPendingSyncCount(),
+        fetchMalPendingSyncCount(),
+      ]);
+      setPending(aniList + mal);
 
-      if (count === 0) {
+      if (aniList + mal === 0) {
         return;
       }
 
-      const outcome = await retryAniListSync();
-      setPending(outcome.pending);
+      let synced = 0;
+      let remaining = 0;
 
-      if (outcome.synced > 0) {
-        setMessage(`Sincronizados ${outcome.synced} cambios pendientes.`);
+      if (aniList > 0) {
+        const outcome = await retryAniListSync();
+        synced += outcome.synced;
+        remaining += outcome.pending;
+      }
+
+      if (mal > 0) {
+        const outcome = await retryMalSync();
+        synced += outcome.synced;
+        remaining += outcome.pending;
+      }
+
+      setPending(remaining);
+
+      if (synced > 0) {
+        setMessage(`Sincronizados ${synced} cambios pendientes.`);
         await load();
       }
     } catch {
@@ -86,23 +113,28 @@ export function ContinueWatching() {
     };
   }, [desktop, retryPending]);
 
-  const importLibrary = useCallback(async () => {
-    setBusy(true);
-    setError(null);
-    setMessage(null);
+  const importLibrary = useCallback(
+    async (source: ImportSource) => {
+      setImporting(source);
+      setError(null);
+      setMessage(null);
 
-    try {
-      const outcome = await pullAniListLibrary();
-      const extra =
-        outcome.skipped > 0 ? `; ${outcome.skipped} conservados por cambios locales` : "";
-      setMessage(`Importados ${outcome.imported} títulos${extra}.`);
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    } finally {
-      setBusy(false);
-    }
-  }, [load]);
+      try {
+        const outcome = source === "anilist" ? await pullAniListLibrary() : await pullMalLibrary();
+        const extra =
+          outcome.skipped > 0 ? `; ${outcome.skipped} conservados por cambios locales` : "";
+        setMessage(
+          `Importados ${outcome.imported} títulos desde ${SOURCE_LABELS[source]}${extra}.`,
+        );
+        await load();
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        setImporting(null);
+      }
+    },
+    [load],
+  );
 
   return (
     <section className="card space-y-4">
@@ -110,14 +142,21 @@ export function ContinueWatching() {
         <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
           Seguir viendo
         </h2>
-        <button
-          type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
-          disabled={!desktop || busy}
-          onClick={() => void importLibrary()}
-        >
-          {busy ? "Importando…" : "Importar de AniList"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {(["anilist", "mal"] as const).map((source) => (
+            <button
+              key={source}
+              type="button"
+              className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+              disabled={!desktop || importing !== null}
+              onClick={() => void importLibrary(source)}
+            >
+              {importing === source
+                ? "Importando…"
+                : `Importar de ${source === "anilist" ? "AniList" : "MAL"}`}
+            </button>
+          ))}
+        </div>
       </div>
 
       {error ? <p className="text-xs text-rose-400">{error}</p> : null}
@@ -132,7 +171,7 @@ export function ContinueWatching() {
         <p className="text-sm text-slate-500">Cargando biblioteca…</p>
       ) : items.length === 0 ? (
         <p className="text-sm text-slate-500">
-          Todavía no hay títulos. Conecta tu cuenta de AniList e importa tu lista.
+          Todavía no hay títulos. Conecta tu cuenta de AniList o MyAnimeList e importa tu lista.
         </p>
       ) : (
         <ul className="divide-y divide-oled-border">
