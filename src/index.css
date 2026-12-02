@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-oled-black font-sans text-slate-200 antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-oled-border bg-oled-surface p-5;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-oled-border bg-oled-raised px-3 py-1 text-xs font-medium text-slate-300;
+  }
+}

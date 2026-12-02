@@ -1,0 +1,36 @@
+import { APP_METADATA, STACK_LAYERS } from "../config";
+
+/** Pantalla de inicio. En fases posteriores alojará "Seguir viendo" y el catálogo. */
+export function HomePage() {
+  return (
+    <div className="space-y-6">
+      <section className="space-y-2">
+        <h1 className="text-3xl font-semibold text-white">Bienvenido a Kiseki Anime</h1>
+        <p className="max-w-2xl text-sm text-slate-400">
+          Cliente de código abierto, ultraligero y multiplataforma para disfrutar del anime en 4K
+          reescalado y 60fps, con sincronización total y arquitectura 100% agnóstica.
+        </p>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-3">
+        {STACK_LAYERS.map((layer) => (
+          <article key={layer.title} className="card">
+            <p className="text-xs uppercase tracking-widest text-slate-500">{layer.title}</p>
+            <p className="mt-2 text-base font-medium text-white">{layer.value}</p>
+            <p className="mt-1 text-sm text-slate-400">{layer.detail}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="card">
+        <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
+          Estado de la fase
+        </h2>
+        <p className="mt-2 text-sm text-slate-300">
+          {APP_METADATA.name} v{APP_METADATA.version} · {APP_METADATA.phase}
+        </p>
+        <p className="mt-1 text-xs text-slate-500">{APP_METADATA.engineStatus}</p>
+      </section>
+    </div>
+  );
+}
