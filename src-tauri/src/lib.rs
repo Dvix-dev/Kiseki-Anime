@@ -20,11 +20,13 @@ pub mod player;
 pub mod sync;
 pub mod tracking;
 
+use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::AnimeProgress;
 use db::Database;
 use sync::{PullOutcome, SyncOutcome};
-use tracking::anilist::{connected_viewer, AniListClient, TrackingError, Viewer};
+use tracking::anilist::{AniListClient, TrackingError, Viewer};
+use tracking::mal::MalClient;
 
 /// Nombre visible de la aplicación.
 pub const APP_NAME: &str = "Kiseki Anime";
@@ -65,9 +67,9 @@ fn lock_db(state: &AppState) -> Result<std::sync::MutexGuard<'_, Database>, Stri
         .map_err(|_| "el estado de la base de datos está bloqueado".to_string())
 }
 
-fn status(database: &Database, configured: bool) -> Result<AuthStatus, String> {
+fn status(database: &Database, provider: &str, configured: bool) -> Result<AuthStatus, String> {
     let token = database
-        .get_token(PROVIDER_ANILIST)
+        .get_token(provider)
         .map_err(|error| error.to_string())?;
 
     Ok(AuthStatus {
@@ -85,7 +87,23 @@ fn flush_pending(database: &Database) -> Result<SyncOutcome, String> {
         .map_err(|error| error.to_string())
 }
 
-/// Reintenta la cola pendiente en segundo plano al arrancar y cada cinco minutos.
+/// Vacía la cola pendiente de MyAnimeList sin volver a encolar el progreso local.
+fn flush_mal_pending(database: &Database) -> Result<SyncOutcome, String> {
+    let oauth = MalOAuth::from_env().ok();
+
+    sync::push_mal_pending(database, oauth.as_ref(), &MalClient::new())
+        .map_err(|error| error.to_string())
+}
+
+/// Reintenta la cola pendiente del proveedor indicado.
+fn flush_provider(database: &Database, provider: &str) -> Result<SyncOutcome, String> {
+    match provider {
+        PROVIDER_MAL => flush_mal_pending(database),
+        _ => flush_pending(database),
+    }
+}
+
+/// Reintenta las colas pendientes en segundo plano al arrancar y cada cinco minutos.
 ///
 /// Solo actúa si hay sesión y cambios sin enviar, de modo que la app no hace
 /// peticiones de red cuando no hay nada que sincronizar.
@@ -98,15 +116,13 @@ fn spawn_automatic_sync(handle: tauri::AppHandle) {
                 let state = handle.state::<AppState>();
 
                 if let Ok(database) = lock_db(&state) {
-                    let connected = database
-                        .get_token(PROVIDER_ANILIST)
-                        .ok()
-                        .flatten()
-                        .is_some();
-                    let pending = database.pending_sync_count(PROVIDER_ANILIST).unwrap_or(0);
+                    for provider in [PROVIDER_ANILIST, PROVIDER_MAL] {
+                        let connected = database.get_token(provider).ok().flatten().is_some();
+                        let pending = database.pending_sync_count(provider).unwrap_or(0);
 
-                    if connected && pending > 0 {
-                        let _ = flush_pending(&database);
+                        if connected && pending > 0 {
+                            let _ = flush_provider(&database, provider);
+                        }
                     }
                 };
             }
@@ -120,7 +136,11 @@ fn spawn_automatic_sync(handle: tauri::AppHandle) {
 #[tauri::command]
 fn anilist_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, String> {
     let database = lock_db(&state)?;
-    status(&database, AniListOAuth::from_env().is_ok())
+    status(
+        &database,
+        PROVIDER_ANILIST,
+        AniListOAuth::from_env().is_ok(),
+    )
 }
 
 /// Inicia el flujo OAuth2 de AniList y guarda el token obtenido.
@@ -138,7 +158,7 @@ async fn anilist_connect(state: State<'_, AppState>) -> Result<AuthStatus, Strin
         .save_token(&token.to_stored(PROVIDER_ANILIST))
         .map_err(|error| error.to_string())?;
 
-    status(&database, true)
+    status(&database, PROVIDER_ANILIST, true)
 }
 
 /// Devuelve la cuenta de AniList conectada, si la hay.
@@ -153,7 +173,8 @@ async fn anilist_viewer(state: State<'_, AppState>) -> Result<Option<Viewer>, St
 
         let oauth = AniListOAuth::from_env().ok();
 
-        match connected_viewer(&database, oauth.as_ref(), &AniListClient::new()) {
+        match tracking::anilist::connected_viewer(&database, oauth.as_ref(), &AniListClient::new())
+        {
             Ok(viewer) => Ok(Some(viewer)),
             Err(TrackingError::NotConnected) => Ok(None),
             Err(error) => Err(error.to_string()),
@@ -246,7 +267,142 @@ fn anilist_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> 
         .delete_token(PROVIDER_ANILIST)
         .map_err(|error| error.to_string())?;
 
-    status(&database, AniListOAuth::from_env().is_ok())
+    status(
+        &database,
+        PROVIDER_ANILIST,
+        AniListOAuth::from_env().is_ok(),
+    )
+}
+
+/// Devuelve el estado de la conexión con MyAnimeList.
+#[tauri::command]
+fn mal_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, String> {
+    let database = lock_db(&state)?;
+    status(&database, PROVIDER_MAL, MalOAuth::from_env().is_ok())
+}
+
+/// Inicia el flujo OAuth2 de MyAnimeList y guarda el token obtenido.
+#[tauri::command]
+async fn mal_connect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
+    let oauth = MalOAuth::from_env().map_err(|error| error.to_string())?;
+
+    let token =
+        tauri::async_runtime::spawn_blocking(move || auth::mal::connect(&oauth, LOGIN_TIMEOUT))
+            .await
+            .map_err(|error| error.to_string())?
+            .map_err(|error| error.to_string())?;
+
+    let database = lock_db(&state)?;
+    database
+        .save_token(&token.to_stored(PROVIDER_MAL))
+        .map_err(|error| error.to_string())?;
+
+    status(&database, PROVIDER_MAL, true)
+}
+
+/// Devuelve la cuenta de MyAnimeList conectada, si la hay.
+#[tauri::command]
+async fn mal_viewer(state: State<'_, AppState>) -> Result<Option<Viewer>, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        let oauth = MalOAuth::from_env().ok();
+
+        match tracking::mal::connected_viewer(&database, oauth.as_ref(), &MalClient::new()) {
+            Ok(viewer) => Ok(Some(Viewer {
+                id: viewer.id,
+                name: viewer.name,
+                avatar_url: viewer.avatar_url,
+            })),
+            Err(TrackingError::NotConnected) => Ok(None),
+            Err(error) => Err(error.to_string()),
+        }
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Encola el progreso local y lo envía a MyAnimeList.
+#[tauri::command]
+async fn mal_sync_progress(state: State<'_, AppState>) -> Result<SyncOutcome, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        database
+            .enqueue_local_progress(PROVIDER_MAL)
+            .map_err(|error| error.to_string())?;
+
+        let oauth = MalOAuth::from_env().ok();
+
+        sync::push_mal_pending(&database, oauth.as_ref(), &MalClient::new())
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Importa la biblioteca de MyAnimeList al progreso local.
+#[tauri::command]
+async fn mal_pull_list(state: State<'_, AppState>) -> Result<PullOutcome, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        let oauth = MalOAuth::from_env().ok();
+
+        sync::pull_mal_library(&database, oauth.as_ref(), &MalClient::new())
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Reintenta los cambios pendientes de MyAnimeList sin volver a encolar el progreso.
+#[tauri::command]
+async fn mal_retry_sync(state: State<'_, AppState>) -> Result<SyncOutcome, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        flush_mal_pending(&database)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Número de cambios locales pendientes de enviar a MyAnimeList.
+#[tauri::command]
+fn mal_pending_sync(state: State<'_, AppState>) -> Result<i64, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .pending_sync_count(PROVIDER_MAL)
+        .map_err(|error| error.to_string())
+}
+
+/// Elimina el token de MyAnimeList del equipo.
+#[tauri::command]
+fn mal_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
+    let database = lock_db(&state)?;
+    database
+        .delete_token(PROVIDER_MAL)
+        .map_err(|error| error.to_string())?;
+
+    status(&database, PROVIDER_MAL, MalOAuth::from_env().is_ok())
 }
 
 /// Arranca la aplicación de escritorio.
@@ -274,7 +430,15 @@ pub fn run() {
             anilist_pending_sync,
             anilist_pull_list,
             list_progress,
-            anilist_disconnect
+            anilist_disconnect,
+            mal_auth_status,
+            mal_connect,
+            mal_viewer,
+            mal_sync_progress,
+            mal_pull_list,
+            mal_retry_sync,
+            mal_pending_sync,
+            mal_disconnect
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar la ventana de Kiseki Anime");

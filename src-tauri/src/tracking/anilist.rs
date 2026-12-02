@@ -4,13 +4,16 @@
 //! caducado (o cuando AniList responde 401) y devuelve datos ya tipados. La
 //! sincronización del progreso se construye sobre esta misma capa.
 
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use thiserror::Error;
 
 use crate::auth::{AniListOAuth, AuthError, PROVIDER_ANILIST};
-use crate::db::{Database, DbError, MediaStatus, StoredToken};
+use crate::db::{Database, MediaStatus, StoredToken};
+
+use super::{is_expired, stored_token};
+
+pub use super::TrackingError;
 
 /// Endpoint GraphQL oficial de AniList.
 pub const ANILIST_GRAPHQL_URL: &str = "https://graphql.anilist.co";
@@ -20,32 +23,6 @@ const VIEWER_QUERY: &str = "query Viewer { Viewer { id name avatar { large } } }
 const LIBRARY_QUERY: &str = "query Library($userId: Int) { MediaListCollection(userId: $userId, type: ANIME) { lists { entries { mediaId progress status score updatedAt media { episodes title { userPreferred } } } } } }";
 
 const SAVE_ENTRY_MUTATION: &str = "mutation SaveEntry($mediaId: Int, $progress: Int, $status: MediaListStatus) { SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status) { id } }";
-
-/// Errores de la capa de sincronización.
-#[derive(Debug, Error)]
-pub enum TrackingError {
-    /// No hay token guardado para AniList.
-    #[error("no hay una cuenta de AniList conectada")]
-    NotConnected,
-    /// No se pudo renovar la sesión.
-    #[error("la sesión de AniList ha caducado; vuelve a conectar la cuenta")]
-    SessionExpired,
-    /// Error al leer o escribir el token.
-    #[error("error de persistencia del token: {0}")]
-    Database(#[from] DbError),
-    /// Fallo de red.
-    #[error("error de red al contactar con AniList: {0}")]
-    Network(String),
-    /// AniList rechazó el token.
-    #[error("AniList rechazó las credenciales de la sesión")]
-    Unauthorized,
-    /// AniList devolvió errores GraphQL.
-    #[error("AniList devolvió un error: {0}")]
-    GraphQl(String),
-    /// La respuesta no tiene la forma esperada.
-    #[error("respuesta inesperada de AniList: {0}")]
-    InvalidResponse(String),
-}
 
 /// Entrada de la biblioteca del usuario ya normalizada.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -278,9 +255,7 @@ pub fn fresh_token(
     database: &Database,
     oauth: Option<&AniListOAuth>,
 ) -> Result<StoredToken, TrackingError> {
-    let stored = database
-        .get_token(PROVIDER_ANILIST)?
-        .ok_or(TrackingError::NotConnected)?;
+    let stored = stored_token(database, PROVIDER_ANILIST)?;
 
     if is_expired(&stored) {
         refresh(database, oauth, &stored)
@@ -309,10 +284,6 @@ pub fn anilist_status(status: MediaStatus) -> &'static str {
     }
 }
 
-fn is_expired(token: &StoredToken) -> bool {
-    token.expires_at <= now_seconds()
-}
-
 fn refresh(
     database: &Database,
     oauth: Option<&AniListOAuth>,
@@ -333,13 +304,6 @@ fn refresh(
         Err(AuthError::Network(message)) => Err(TrackingError::Network(message)),
         Err(_) => Err(TrackingError::SessionExpired),
     }
-}
-
-fn now_seconds() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_secs() as i64)
-        .unwrap_or_default()
 }
 
 #[derive(Debug, Deserialize)]

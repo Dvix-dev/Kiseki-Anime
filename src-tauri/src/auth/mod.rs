@@ -1,10 +1,13 @@
-//! Autenticación OAuth2 con AniList.
+//! Autenticación OAuth2 con los proveedores de tracking.
 //!
-//! Se implementa el flujo *Authorization Code* con PKCE tal y como lo exige la
-//! API v2 de AniList: se genera un verificador aleatorio, se abre el navegador
-//! del sistema, se recibe el `code` en un listener local de loopback y se
-//! canjea por un token en el endpoint oficial. El token nunca se escribe en
-//! logs ni en el repositorio: se persiste en la base SQLite local.
+//! Todos los proveedores usan el flujo *Authorization Code* con PKCE: se genera
+//! un verificador aleatorio, se abre el navegador del sistema, se recibe el
+//! `code` en un listener local de loopback y se canjea por un token en el
+//! endpoint oficial. El token nunca se escribe en logs ni en el repositorio: se
+//! persiste en la base SQLite local.
+//!
+//! AniList vive en este módulo y MyAnimeList en [`mal`], que reutiliza el mismo
+//! receptor de callback.
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -20,6 +23,8 @@ use thiserror::Error;
 use url::Url;
 
 use crate::db::StoredToken;
+
+pub mod mal;
 
 /// Identificador del proveedor en la tabla de tokens.
 pub const PROVIDER_ANILIST: &str = "anilist";
@@ -48,11 +53,11 @@ pub enum AuthError {
     /// El parámetro `state` no coincide (posible CSRF).
     #[error("el estado OAuth no coincide; se descarta la respuesta")]
     StateMismatch,
-    /// Fallo de red al contactar con AniList.
-    #[error("error de red al contactar con AniList: {0}")]
+    /// Fallo de red al contactar con el proveedor.
+    #[error("error de red al contactar con el proveedor: {0}")]
     Network(String),
-    /// AniList rechazó la petición.
-    #[error("AniList devolvió un error: {0}")]
+    /// El proveedor rechazó la petición.
+    #[error("el proveedor devolvió un error: {0}")]
     Provider(String),
 }
 
@@ -247,7 +252,30 @@ impl AniListOAuth {
 
 /// Ejecuta el flujo completo: escucha en loopback, abre el navegador y canjea el código.
 pub fn connect(oauth: &AniListOAuth, timeout: Duration) -> Result<TokenSet, AuthError> {
-    let redirect = Url::parse(&oauth.redirect_uri)
+    let pkce = PkcePair::generate();
+    let state = random_token(24);
+
+    let code = await_authorization(
+        &oauth.redirect_uri,
+        &state,
+        &oauth.authorize_url(&state, &pkce.challenge),
+        timeout,
+    )?;
+
+    oauth.exchange_code(&code, &pkce.verifier)
+}
+
+/// Abre el navegador, espera el callback de loopback y devuelve el `code`.
+///
+/// El `state` ya debe venir embebido en `authorize_url`; aquí solo se valida
+/// para descartar respuestas ajenas al flujo iniciado.
+pub(crate) fn await_authorization(
+    redirect_uri: &str,
+    state: &str,
+    authorize_url: &str,
+    timeout: Duration,
+) -> Result<String, AuthError> {
+    let redirect = Url::parse(redirect_uri)
         .map_err(|error| AuthError::InvalidRedirectUri(error.to_string()))?;
 
     let host = redirect
@@ -274,11 +302,7 @@ pub fn connect(oauth: &AniListOAuth, timeout: Duration) -> Result<TokenSet, Auth
         .set_nonblocking(true)
         .map_err(|error| AuthError::InvalidRedirectUri(error.to_string()))?;
 
-    let pkce = PkcePair::generate();
-    let state = random_token(24);
-
-    open::that(oauth.authorize_url(&state, &pkce.challenge))
-        .map_err(|error| AuthError::Browser(error.to_string()))?;
+    open::that(authorize_url).map_err(|error| AuthError::Browser(error.to_string()))?;
 
     let mut stream = accept_with_timeout(&listener, timeout)?;
     let request = read_request(&mut stream)?;
@@ -290,15 +314,13 @@ pub fn connect(oauth: &AniListOAuth, timeout: Duration) -> Result<TokenSet, Auth
         return Err(AuthError::Provider(error));
     }
 
-    if params.state.as_deref() != Some(state.as_str()) {
+    if params.state.as_deref() != Some(state) {
         return Err(AuthError::StateMismatch);
     }
 
-    let code = params
+    params
         .code
-        .ok_or_else(|| AuthError::InvalidCallback("falta el parámetro code".to_string()))?;
-
-    oauth.exchange_code(&code, &pkce.verifier)
+        .ok_or_else(|| AuthError::InvalidCallback("falta el parámetro code".to_string()))
 }
 
 /// Extrae `code`, `state` y `error` de la primera línea de una petición HTTP.
@@ -376,13 +398,13 @@ fn encode(value: &str) -> String {
     url::form_urlencoded::byte_serialize(value.as_bytes()).collect()
 }
 
-fn random_token(bytes: usize) -> String {
+pub(crate) fn random_token(bytes: usize) -> String {
     let mut buffer = vec![0u8; bytes];
     rand::rng().fill_bytes(&mut buffer);
     URL_SAFE_NO_PAD.encode(buffer)
 }
 
-fn require_env(name: &'static str) -> Result<String, AuthError> {
+pub(crate) fn require_env(name: &'static str) -> Result<String, AuthError> {
     match std::env::var(name) {
         Ok(value) if !value.trim().is_empty() => Ok(value),
         _ => Err(AuthError::MissingConfig(name)),
@@ -397,7 +419,7 @@ fn now_seconds() -> i64 {
 }
 
 #[derive(Debug, Deserialize)]
-struct TokenResponse {
+pub(crate) struct TokenResponse {
     access_token: String,
     #[serde(default)]
     refresh_token: Option<String>,
@@ -408,7 +430,7 @@ struct TokenResponse {
 }
 
 impl TokenResponse {
-    fn into_token_set(self) -> TokenSet {
+    pub(crate) fn into_token_set(self) -> TokenSet {
         // Se renueva 60 s antes de la caducidad real para evitar carreras.
         let lifetime = self.expires_in.unwrap_or(3600).saturating_sub(60).max(0);
 

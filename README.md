@@ -75,6 +75,8 @@ Para conectar tu cuenta de AniList, rellena `ANILIST_CLIENT_ID` y `ANILIST_CLIEN
 
 El progreso se guarda primero en local y se encola en SQLite. La cola pendiente se reintenta al arrancar la app, cada cinco minutos y en cuanto la interfaz recupera la conexión, sin volver a encolar lo ya enviado.
 
+Para MyAnimeList rellena `MAL_CLIENT_ID`, `MAL_CLIENT_SECRET` y `MAL_REDIRECT_URI` en `.env` y registra esa misma URL (`http://127.0.0.1:1422/auth/mal/callback` por defecto) en https://myanimelist.net/apiconfig. MAL usa PKCE en modo `plain` y autenticación Basic al canjear el código; el token, igual que el de AniList, se guarda solo en SQLite.
+
 Al importar la biblioteca, cada título se concilia por fecha de modificación: si el cambio local es más reciente se conserva y se encola para enviarlo, y si AniList se actualizó después se aplican su episodio, estado y puntuación. La fecha remota (`updatedAt`) se guarda junto al progreso para que la siguiente importación compare contra el estado real.
 
 ### Tests
