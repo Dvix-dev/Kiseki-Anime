@@ -60,15 +60,19 @@ pub struct ExtensionManifest {
 }
 
 /// Métodos que toda extensión debe implementar para ser compatible.
-pub const REQUIRED_CONTRACT_METHODS: [&str; 4] =
-    ["search", "get_anime_info", "get_episodes", "get_stream_sources"];
+pub const REQUIRED_CONTRACT_METHODS: [&str; 4] = [
+    "search",
+    "get_anime_info",
+    "get_episodes",
+    "get_stream_sources",
+];
 
 /// Comprueba que un identificador es un slug en minúsculas separado por guiones.
 pub fn is_valid_slug(id: &str) -> bool {
     !id.is_empty()
-        && id
-            .chars()
-            .all(|character| character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-')
+        && id.chars().all(|character| {
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '-'
+        })
         && !id.starts_with('-')
         && !id.ends_with('-')
         && !id.contains("--")
