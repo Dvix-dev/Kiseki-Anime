@@ -86,12 +86,7 @@ fn manifest_deserializes_from_camel_case_json() {
 fn extension_contract_declares_required_methods() {
     assert_eq!(
         REQUIRED_CONTRACT_METHODS,
-        [
-            "search",
-            "get_anime_info",
-            "get_episodes",
-            "get_stream_sources"
-        ]
+        ["search", "getAnimeInfo", "getEpisodes", "getStreamSources"]
     );
 }
 

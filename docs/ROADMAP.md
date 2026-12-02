@@ -49,9 +49,9 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 Objetivo: Desacoplar al 100% el origen de los vídeos del núcleo de la app.
 
 - [x] Diseñar la interfaz/contrato estándar para plugins de fuentes (`search`, `getAnimeInfo`, `getEpisodes`, `getStreamSources` con soporte multi-idioma/doblaje y subtítulos).
-- [~] Implementar cargador dinámico de extensiones externas (importación local o mediante URL de manifiesto).
+- [x] Implementar cargador dinámico de extensiones externas (importación local o mediante URL de manifiesto).
   - [x] Leer, validar y persistir manifiestos locales o remotos como extensiones instaladas.
-  - [ ] Cliente HTTP que ejecute el contrato `SourceExtension` de una extensión instalada.
+  - [x] Cliente HTTP que ejecute el contrato `SourceExtension` de una extensión instalada, con el protocolo documentado en `docs/extensions.md`.
 - [x] Crear gestor de extensiones en la UI (instalar, activar/desactivar, actualizar y eliminar).
 - [ ] Crear un **Mock Provider** de pruebas (usando vídeos libres de derechos como *Big Buck Bunny*) para validar reproducción y tests sin dependencias externas.
 

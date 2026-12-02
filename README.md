@@ -79,7 +79,7 @@ Para MyAnimeList rellena `MAL_CLIENT_ID`, `MAL_CLIENT_SECRET` y `MAL_REDIRECT_UR
 
 Al importar la biblioteca, cada título se concilia por fecha de modificación: si el cambio local es más reciente se conserva y se encola para enviarlo, y si AniList se actualizó después se aplican su episodio, estado y puntuación. La fecha remota (`updatedAt`) se guarda junto al progreso para que la siguiente importación compare contra el estado real.
 
-El gestor de extensiones instala manifiestos `manifest.json` desde una URL o una ruta local, los valida y los guarda en SQLite. Cada extensión declara sus idiomas y capacidades (`search`, `anime-info`, `episodes`, `stream-sources`); el núcleo no incluye ninguna fuente de contenido. La ejecución del contrato de fuentes llega en la siguiente fase.
+El gestor de extensiones instala manifiestos `manifest.json` desde una URL o una ruta local, los valida y los guarda en SQLite. Cada extensión declara sus idiomas y capacidades (`search`, `anime-info`, `episodes`, `stream-sources`) y resuelve el contrato por HTTP; el núcleo no incluye ninguna fuente de contenido. El formato del manifiesto y el protocolo están documentados en [docs/extensions.md](./docs/extensions.md).
 
 ### Tests
 

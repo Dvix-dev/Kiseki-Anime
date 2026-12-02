@@ -10,6 +10,7 @@ fn extension() -> InstalledExtension {
         name: "Mock Provider".to_string(),
         version: "1.0.0".to_string(),
         manifest_url: Some("https://example.com/manifest.json".to_string()),
+        manifest_json: Some("{\"id\":\"mock-provider\"}".to_string()),
         enabled: true,
         installed_at: String::new(),
     }
@@ -175,6 +176,10 @@ fn installed_extensions_crud() {
     let installed = database.list_extensions().expect("listado");
     assert_eq!(installed.len(), 1);
     assert_eq!(installed[0].id, "mock-provider");
+    assert_eq!(
+        installed[0].manifest_json.as_deref(),
+        Some("{\"id\":\"mock-provider\"}")
+    );
     assert!(installed[0].enabled);
     assert!(!installed[0].installed_at.is_empty());
 

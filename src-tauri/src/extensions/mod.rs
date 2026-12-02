@@ -8,8 +8,10 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+mod client;
 mod loader;
 
+pub use client::HttpExtension;
 pub use loader::{ManifestLoader, MAX_MANIFEST_BYTES};
 
 /// Errores de validación de manifiestos de extensión.
@@ -69,12 +71,8 @@ pub struct ExtensionManifest {
 }
 
 /// Métodos que toda extensión debe implementar para ser compatible.
-pub const REQUIRED_CONTRACT_METHODS: [&str; 4] = [
-    "search",
-    "get_anime_info",
-    "get_episodes",
-    "get_stream_sources",
-];
+pub const REQUIRED_CONTRACT_METHODS: [&str; 4] =
+    ["search", "getAnimeInfo", "getEpisodes", "getStreamSources"];
 
 /// Consulta de búsqueda enviada a una extensión.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

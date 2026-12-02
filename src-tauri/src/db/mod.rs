@@ -20,7 +20,7 @@ pub use sync_queue::PendingSync;
 pub use tokens::StoredToken;
 
 /// Versión de esquema que la aplicación espera tras aplicar las migraciones.
-pub const SCHEMA_VERSION: i64 = 4;
+pub const SCHEMA_VERSION: i64 = 5;
 
 /// Errores de la capa de persistencia.
 #[derive(Debug, Error)]
@@ -132,6 +132,9 @@ pub struct InstalledExtension {
     pub version: String,
     /// URL del manifiesto, si se instaló desde remoto.
     pub manifest_url: Option<String>,
+    /// Manifiesto completo serializado, para reconstruir la extensión.
+    #[serde(skip_serializing, default)]
+    pub manifest_json: Option<String>,
     /// Indica si está activa.
     pub enabled: bool,
     /// Fecha de instalación (ISO-8601).
@@ -160,6 +163,10 @@ const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 4,
         sql: include_str!("migrations/004_progress_score.sql"),
+    },
+    Migration {
+        version: 5,
+        sql: include_str!("migrations/005_extension_manifest.sql"),
     },
 ];
 
@@ -398,12 +405,13 @@ impl Database {
     pub fn install_extension(&self, extension: &InstalledExtension) -> DbResult<()> {
         self.conn.execute(
             "INSERT INTO installed_extensions \
-                (id, name, version, manifest_url, enabled, installed_at, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, datetime('now'), datetime('now')) \
+                (id, name, version, manifest_url, manifest_json, enabled, installed_at, updated_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, datetime('now'), datetime('now')) \
              ON CONFLICT(id) DO UPDATE SET \
                 name = excluded.name, \
                 version = excluded.version, \
                 manifest_url = excluded.manifest_url, \
+                manifest_json = excluded.manifest_json, \
                 enabled = excluded.enabled, \
                 updated_at = excluded.updated_at",
             params![
@@ -411,6 +419,7 @@ impl Database {
                 extension.name,
                 extension.version,
                 extension.manifest_url,
+                extension.manifest_json,
                 extension.enabled,
             ],
         )?;
@@ -421,7 +430,7 @@ impl Database {
     /// Lista las extensiones instaladas.
     pub fn list_extensions(&self) -> DbResult<Vec<InstalledExtension>> {
         let mut statement = self.conn.prepare(
-            "SELECT id, name, version, manifest_url, enabled, installed_at \
+            "SELECT id, name, version, manifest_url, manifest_json, enabled, installed_at \
              FROM installed_extensions ORDER BY name ASC",
         )?;
 
@@ -432,6 +441,7 @@ impl Database {
                     name: row.get("name")?,
                     version: row.get("version")?,
                     manifest_url: row.get("manifest_url")?,
+                    manifest_json: row.get("manifest_json")?,
                     enabled: row.get::<_, i64>("enabled")? != 0,
                     installed_at: row.get("installed_at")?,
                 })

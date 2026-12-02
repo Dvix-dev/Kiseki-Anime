@@ -139,11 +139,16 @@ fn register(
     manifest: ExtensionManifest,
     manifest_url: Option<String>,
 ) -> Result<InstalledExtension, ExtensionError> {
+    let manifest_json = serde_json::to_string(&manifest).map_err(|error| {
+        ExtensionError::Failed(format!("no se pudo guardar el manifiesto: {error}"))
+    })?;
+
     let extension = InstalledExtension {
         id: manifest.id,
         name: manifest.name,
         version: manifest.version,
         manifest_url,
+        manifest_json: Some(manifest_json),
         enabled: true,
         installed_at: String::new(),
     };
