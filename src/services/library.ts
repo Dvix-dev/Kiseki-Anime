@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import type { AnimeProgress } from "../types";
-import { isDesktopRuntime } from "./auth";
+import { isDesktopRuntime, type SyncOutcome } from "./auth";
 
 /** Resultado de importar la biblioteca del proveedor. */
 export interface PullOutcome {
@@ -16,6 +16,27 @@ export async function fetchLocalProgress(): Promise<AnimeProgress[]> {
   }
 
   return invoke<AnimeProgress[]>("list_progress");
+}
+
+/** Número de cambios locales pendientes de enviar a AniList. */
+export async function fetchPendingSyncCount(): Promise<number> {
+  if (!isDesktopRuntime()) {
+    return 0;
+  }
+
+  return invoke<number>("anilist_pending_sync");
+}
+
+/**
+ * Reintenta solo la cola pendiente, sin volver a encolar el progreso local.
+ * Útil al recuperar la conexión o cuando la app vuelve a estar en línea.
+ */
+export async function retryAniListSync(): Promise<SyncOutcome> {
+  if (!isDesktopRuntime()) {
+    throw new Error("La sincronización con AniList requiere la app de escritorio");
+  }
+
+  return invoke<SyncOutcome>("anilist_retry_sync");
 }
 
 /** Importa la biblioteca de AniList al progreso local. */

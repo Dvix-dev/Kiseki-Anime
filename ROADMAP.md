@@ -29,7 +29,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [ ] Conciliar puntuación y timestamp de AniList con el progreso local.
 - [~] Implementar modo offline con cola de sincronización automática al recuperar conexión.
   - [x] Cola persistente en SQLite con deduplicación por anime, reintentos y último error.
-  - [ ] Reintento automático al recuperar conexión y sincronización periódica.
+  - [x] Reintento automático al arrancar, cada cinco minutos y al recuperar conexión.
 - [~] Construir vistas principales de UI:
   - [x] Home: "Seguir viendo" con el progreso local e importación de la biblioteca de AniList.
   - [ ] Home: secciones "En emisión" y biblioteca personal.

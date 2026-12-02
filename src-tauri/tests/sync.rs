@@ -206,6 +206,61 @@ fn unauthorized_entry_renews_the_session_and_retries() {
 }
 
 #[test]
+fn failed_entry_is_retried_on_the_next_attempt() {
+    let (base, handle) = mock_server(vec![
+        (
+            "500 Internal Server Error",
+            r#"{"errors":[{"message":"boom"}]}"#,
+        ),
+        ("200 OK", r#"{"data":{"SaveMediaListEntry":{"id":21}}}"#),
+    ]);
+
+    let database = Database::open_in_memory().expect("base de datos");
+    database.save_token(&token()).expect("token");
+    database
+        .enqueue_sync(PROVIDER_ANILIST, 21, 3, MediaStatus::Watching)
+        .expect("encolado");
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+
+    let first = push_pending(&database, None, &client).expect("primer intento");
+    assert_eq!(first.synced, 0);
+    assert_eq!(first.pending, 1);
+
+    let second = push_pending(&database, None, &client).expect("reintento");
+    assert_eq!(
+        second,
+        SyncOutcome {
+            synced: 1,
+            pending: 0,
+            last_error: None,
+        }
+    );
+
+    let requests = handle.join().expect("servidor");
+    assert_eq!(requests.len(), 2);
+    assert!(requests[1].contains(r#""progress":3"#));
+}
+
+#[test]
+fn empty_queue_does_not_call_the_network() {
+    let database = Database::open_in_memory().expect("base de datos");
+    database.save_token(&token()).expect("token");
+
+    let client = AniListClient::with_endpoint("http://127.0.0.1:9/graphql");
+    let outcome = push_pending(&database, None, &client).expect("cola vacía");
+
+    assert_eq!(
+        outcome,
+        SyncOutcome {
+            synced: 0,
+            pending: 0,
+            last_error: None,
+        }
+    );
+}
+
+#[test]
 fn sync_without_token_reports_not_connected() {
     let database = Database::open_in_memory().expect("base de datos");
     database

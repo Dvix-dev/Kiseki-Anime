@@ -35,6 +35,12 @@ pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Tiempo máximo que se espera la respuesta del navegador en el login.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
 
+/// Espera inicial antes del primer reintento automático de la cola.
+const SYNC_RETRY_DELAY: Duration = Duration::from_secs(5);
+
+/// Intervalo entre reintentos automáticos de la cola pendiente.
+const SYNC_RETRY_INTERVAL: Duration = Duration::from_secs(300);
+
 /// Estado compartido de la aplicación.
 pub struct AppState {
     db: Arc<Mutex<Database>>,
@@ -69,6 +75,45 @@ fn status(database: &Database, configured: bool) -> Result<AuthStatus, String> {
         connected: token.is_some(),
         expires_at: token.map(|stored| stored.expires_at),
     })
+}
+
+/// Vacía la cola pendiente de AniList sin volver a encolar el progreso local.
+fn flush_pending(database: &Database) -> Result<SyncOutcome, String> {
+    let oauth = AniListOAuth::from_env().ok();
+
+    sync::push_pending(database, oauth.as_ref(), &AniListClient::new())
+        .map_err(|error| error.to_string())
+}
+
+/// Reintenta la cola pendiente en segundo plano al arrancar y cada cinco minutos.
+///
+/// Solo actúa si hay sesión y cambios sin enviar, de modo que la app no hace
+/// peticiones de red cuando no hay nada que sincronizar.
+fn spawn_automatic_sync(handle: tauri::AppHandle) {
+    let _ = std::thread::spawn(move || {
+        std::thread::sleep(SYNC_RETRY_DELAY);
+
+        loop {
+            {
+                let state = handle.state::<AppState>();
+
+                if let Ok(database) = lock_db(&state) {
+                    let connected = database
+                        .get_token(PROVIDER_ANILIST)
+                        .ok()
+                        .flatten()
+                        .is_some();
+                    let pending = database.pending_sync_count(PROVIDER_ANILIST).unwrap_or(0);
+
+                    if connected && pending > 0 {
+                        let _ = flush_pending(&database);
+                    }
+                };
+            }
+
+            std::thread::sleep(SYNC_RETRY_INTERVAL);
+        }
+    });
 }
 
 /// Devuelve el estado de la conexión con AniList.
@@ -160,6 +205,32 @@ async fn anilist_pull_list(state: State<'_, AppState>) -> Result<PullOutcome, St
     .map_err(|error| error.to_string())?
 }
 
+/// Reintenta los cambios pendientes sin volver a encolar el progreso local.
+#[tauri::command]
+async fn anilist_retry_sync(state: State<'_, AppState>) -> Result<SyncOutcome, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        flush_pending(&database)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Número de cambios locales pendientes de enviar a AniList.
+#[tauri::command]
+fn anilist_pending_sync(state: State<'_, AppState>) -> Result<i64, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .pending_sync_count(PROVIDER_ANILIST)
+        .map_err(|error| error.to_string())
+}
+
 /// Devuelve el progreso guardado en local, del más reciente al más antiguo.
 #[tauri::command]
 fn list_progress(state: State<'_, AppState>) -> Result<Vec<AnimeProgress>, String> {
@@ -190,6 +261,8 @@ pub fn run() {
                 db: Arc::new(Mutex::new(database)),
             });
 
+            spawn_automatic_sync(app.handle().clone());
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -197,6 +270,8 @@ pub fn run() {
             anilist_connect,
             anilist_viewer,
             anilist_sync_progress,
+            anilist_retry_sync,
+            anilist_pending_sync,
             anilist_pull_list,
             list_progress,
             anilist_disconnect

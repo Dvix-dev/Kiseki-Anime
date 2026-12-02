@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { isDesktopRuntime } from "../services/auth";
-import { fetchLocalProgress, pullAniListLibrary } from "../services/library";
+import {
+  fetchLocalProgress,
+  fetchPendingSyncCount,
+  pullAniListLibrary,
+  retryAniListSync,
+} from "../services/library";
 import type { AnimeProgress } from "../types";
 
 const STATUS_LABELS: Record<AnimeProgress["status"], string> = {
@@ -21,6 +26,7 @@ export function ContinueWatching() {
   const desktop = isDesktopRuntime();
   const [items, setItems] = useState<AnimeProgress[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,6 +41,48 @@ export function ContinueWatching() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const retryPending = useCallback(async () => {
+    if (!desktop) {
+      return;
+    }
+
+    try {
+      const count = await fetchPendingSyncCount();
+      setPending(count);
+
+      if (count === 0) {
+        return;
+      }
+
+      const outcome = await retryAniListSync();
+      setPending(outcome.pending);
+
+      if (outcome.synced > 0) {
+        setMessage(`Sincronizados ${outcome.synced} cambios pendientes.`);
+        await load();
+      }
+    } catch {
+      // Un reintento automático fallido no debe tapar el contenido: la cola sigue intacta.
+    }
+  }, [desktop, load]);
+
+  useEffect(() => {
+    if (!desktop) {
+      return;
+    }
+
+    void retryPending();
+
+    const interval = window.setInterval(() => void retryPending(), 60_000);
+    const handleOnline = () => void retryPending();
+    window.addEventListener("online", handleOnline);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [desktop, retryPending]);
 
   const importLibrary = useCallback(async () => {
     setBusy(true);
@@ -72,6 +120,11 @@ export function ContinueWatching() {
 
       {error ? <p className="text-xs text-rose-400">{error}</p> : null}
       {message ? <p className="text-xs text-slate-500">{message}</p> : null}
+      {pending > 0 ? (
+        <p className="text-xs text-amber-400">
+          {pending} {pending === 1 ? "cambio pendiente" : "cambios pendientes"} de sincronizar.
+        </p>
+      ) : null}
 
       {items === null ? (
         <p className="text-sm text-slate-500">Cargando biblioteca…</p>
