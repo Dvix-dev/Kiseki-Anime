@@ -6,6 +6,7 @@ import { ContinueWatching } from "../components/ContinueWatching";
 import { ExtensionsCard } from "../components/ExtensionsCard";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { PersonalLibrary } from "../components/PersonalLibrary";
+import { PlaybackProfileCard } from "../components/PlaybackProfileCard";
 import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
 import { TRACKING_PROVIDERS } from "../services/tracking";
@@ -45,6 +46,8 @@ export function HomePage() {
       <AiringNow onSelect={setSelectedAnime} />
 
       <GlobalSearch onSelect={setSelectedAnime} />
+
+      <PlaybackProfileCard />
 
       <ExtensionsCard />
 

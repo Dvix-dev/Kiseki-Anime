@@ -1,12 +1,28 @@
 //! Tests de la lógica de auto-tracking del reproductor.
 
-use kiseki_anime_lib::player::{is_watched, COMPLETION_THRESHOLD};
+use kiseki_anime_lib::player::{is_watched, QualityProfile, COMPLETION_THRESHOLD};
 
 #[test]
 fn completion_threshold_is_eighty_five_percent() {
     assert!((COMPLETION_THRESHOLD - 0.85).abs() < f64::EPSILON);
     assert!(is_watched(1224, 1440));
     assert!(!is_watched(1223, 1440));
+}
+
+#[test]
+fn quality_profiles_round_trip_their_setting_value() {
+    for profile in QualityProfile::ALL {
+        assert_eq!(
+            QualityProfile::parse(profile.setting_value()),
+            Some(profile)
+        );
+        assert!(!profile.setting_value().is_empty());
+    }
+
+    assert_eq!(QualityProfile::default(), QualityProfile::KisekiUltra);
+    assert_eq!(QualityProfile::parse("otro"), None);
+    assert!(QualityProfile::Kiseki4K.uses_anime4k());
+    assert!(QualityProfile::KisekiUltra.targets_60fps());
 }
 
 #[test]

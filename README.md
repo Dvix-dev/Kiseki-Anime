@@ -83,6 +83,8 @@ El gestor de extensiones instala manifiestos `manifest.json` desde una URL o una
 
 El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y expone un umbral de finalización del 85% para el auto-tracking. El botón de salto y el marcado automático se conectarán al motor de reproducción cuando se integre libmpv.
 
+El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en la pantalla de inicio y se guarda en SQLite; el motor libmpv lo aplicará al reproducir.
+
 ### Tests
 
 ```bash

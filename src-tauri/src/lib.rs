@@ -25,6 +25,7 @@ use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::{AnimeProgress, Database, InstalledExtension};
 use extensions::ManifestLoader;
 use player::aniskip::{AniSkipClient, SkipTime};
+use player::QualityProfile;
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
     AniListClient, MediaDetail, MediaSummary, SearchFilters, TrackingError, Viewer,
@@ -33,6 +34,9 @@ use tracking::mal::MalClient;
 
 /// Nombre visible de la aplicación.
 pub const APP_NAME: &str = "Kiseki Anime";
+
+/// Clave de SQLite donde se guarda el perfil de calidad visual.
+const PLAYBACK_PROFILE_SETTING: &str = "playback_profile";
 
 /// Versión del backend, tomada del manifiesto de Cargo.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -435,6 +439,35 @@ fn mal_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
     status(&database, PROVIDER_MAL, MalOAuth::from_env().is_ok())
 }
 
+/// Perfil de calidad visual guardado, o el recomendado por defecto.
+#[tauri::command]
+fn playback_profile(state: State<'_, AppState>) -> Result<QualityProfile, String> {
+    let database = lock_db(&state)?;
+    let stored = database
+        .get_setting(PLAYBACK_PROFILE_SETTING)
+        .map_err(|error| error.to_string())?;
+
+    Ok(stored
+        .as_deref()
+        .and_then(QualityProfile::parse)
+        .unwrap_or_default())
+}
+
+/// Guarda el perfil de calidad visual elegido por el usuario.
+#[tauri::command]
+fn set_playback_profile(
+    state: State<'_, AppState>,
+    profile: QualityProfile,
+) -> Result<QualityProfile, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .set_setting(PLAYBACK_PROFILE_SETTING, profile.setting_value())
+        .map_err(|error| error.to_string())?;
+
+    Ok(profile)
+}
+
 /// Tramos de intro y outro de un episodio según AniSkip.
 #[tauri::command]
 async fn aniskip_skip_times(
@@ -563,6 +596,8 @@ pub fn run() {
             mal_retry_sync,
             mal_pending_sync,
             mal_disconnect,
+            playback_profile,
+            set_playback_profile,
             aniskip_skip_times,
             extensions_list,
             extension_install_url,

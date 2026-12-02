@@ -36,7 +36,7 @@ pub fn is_watched(position_seconds: u64, duration_seconds: u64) -> bool {
 }
 
 /// Perfil de calidad visual seleccionable por el usuario.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum QualityProfile {
     /// Reproducción nativa, sin filtros.
     #[serde(rename = "standard")]
@@ -45,6 +45,7 @@ pub enum QualityProfile {
     #[serde(rename = "kiseki-4k")]
     Kiseki4K,
     /// Anime4K + interpolación nativa de MPV a 60fps.
+    #[default]
     #[serde(rename = "kiseki-ultra")]
     KisekiUltra,
     /// VapourSynth + RIFE en GPUs compatibles.
@@ -53,6 +54,31 @@ pub enum QualityProfile {
 }
 
 impl QualityProfile {
+    /// Todos los perfiles disponibles, en el orden de la interfaz.
+    pub const ALL: [Self; 4] = [
+        Self::Standard,
+        Self::Kiseki4K,
+        Self::KisekiUltra,
+        Self::ExperimentalAi,
+    ];
+
+    /// Valor persistido en SQLite y usado por la UI.
+    pub const fn setting_value(self) -> &'static str {
+        match self {
+            Self::Standard => "standard",
+            Self::Kiseki4K => "kiseki-4k",
+            Self::KisekiUltra => "kiseki-ultra",
+            Self::ExperimentalAi => "experimental-ai",
+        }
+    }
+
+    /// Convierte el valor persistido en el perfil correspondiente.
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|profile| profile.setting_value() == value)
+    }
+
     /// Etiqueta mostrada en los ajustes del reproductor.
     pub const fn label(self) -> &'static str {
         match self {

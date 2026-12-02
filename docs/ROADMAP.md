@@ -62,7 +62,8 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
 
 - [ ] Integrar **libmpv** nativamente en el backend de Rust para escritorio.
   - [ ] Confirmar la dependencia nativa `libmpv` en el sistema antes de enlazarla (bloqueada en el equipo actual: no está instalada).
-- [ ] Implementar selector de perfiles de calidad visual en 1 clic:
+- [~] Implementar selector de perfiles de calidad visual en 1 clic:
+  - [x] Selector en la UI con el perfil guardado en SQLite (pendiente de aplicar al motor).
   - [ ] **Estándar:** Reproducción nativa ligera.
   - [ ] **Kiseki 4K (Anime4K):** Carga automática de shaders GLSL de Anime4K (modos *Fast* y *HQ*).
   - [ ] **Kiseki Ultra (4K + 60fps):** Anime4K + interpolación nativa de MPV (`interpolation=yes`, `tscale=oversample`).
