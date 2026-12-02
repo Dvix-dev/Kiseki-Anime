@@ -11,14 +11,7 @@ import {
   retryMalSync,
 } from "../services/library";
 import type { AnimeProgress } from "../types";
-
-const STATUS_LABELS: Record<AnimeProgress["status"], string> = {
-  watching: "Viendo",
-  completed: "Terminado",
-  paused: "En pausa",
-  dropped: "Abandonado",
-  planning: "Pendiente",
-};
+import { STATUS_LABELS } from "../services/libraryFilters";
 
 type ImportSource = "anilist" | "mal";
 

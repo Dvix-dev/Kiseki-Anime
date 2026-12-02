@@ -1,5 +1,6 @@
 import { AiringNow } from "../components/AiringNow";
 import { ContinueWatching } from "../components/ContinueWatching";
+import { PersonalLibrary } from "../components/PersonalLibrary";
 import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
 import { TRACKING_PROVIDERS } from "../services/tracking";
@@ -27,6 +28,8 @@ export function HomePage() {
       </section>
 
       <ContinueWatching />
+
+      <PersonalLibrary />
 
       <AiringNow />
 
