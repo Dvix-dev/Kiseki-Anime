@@ -37,7 +37,8 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [x] Reintento automático al arrancar, cada cinco minutos y al recuperar conexión.
 - [~] Construir vistas principales de UI:
   - [x] Home: "Seguir viendo" con el progreso local e importación de la biblioteca de AniList.
-  - [ ] Home: secciones "En emisión" y biblioteca personal.
+  - [x] Home: sección "En emisión" con el catálogo público de AniList, ordenado por popularidad.
+  - [ ] Home: biblioteca personal con filtros por estado.
   - [ ] Buscador global con filtros (género, año, formato, estado).
   - [ ] Ficha de detalle del anime (sinopsis, lista de episodios, progreso).
 - [ ] Tests de integración con mocks de las APIs de AniList y MAL.

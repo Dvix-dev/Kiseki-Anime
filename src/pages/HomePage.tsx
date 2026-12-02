@@ -1,3 +1,4 @@
+import { AiringNow } from "../components/AiringNow";
 import { ContinueWatching } from "../components/ContinueWatching";
 import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
@@ -26,6 +27,8 @@ export function HomePage() {
       </section>
 
       <ContinueWatching />
+
+      <AiringNow />
 
       {TRACKING_PROVIDERS.map((provider) => (
         <TrackingCard key={provider.id} provider={provider} />

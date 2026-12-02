@@ -25,7 +25,7 @@ use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::AnimeProgress;
 use db::Database;
 use sync::{PullOutcome, SyncOutcome};
-use tracking::anilist::{AniListClient, TrackingError, Viewer};
+use tracking::anilist::{AniListClient, MediaSummary, TrackingError, Viewer};
 use tracking::mal::MalClient;
 
 /// Nombre visible de la aplicación.
@@ -130,6 +130,15 @@ fn spawn_automatic_sync(handle: tauri::AppHandle) {
             std::thread::sleep(SYNC_RETRY_INTERVAL);
         }
     });
+}
+
+/// Catálogo de anime en emisión, ordenado por popularidad.
+#[tauri::command]
+async fn anilist_trending() -> Result<Vec<MediaSummary>, String> {
+    tauri::async_runtime::spawn_blocking(|| AniListClient::new().trending())
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
 }
 
 /// Devuelve el estado de la conexión con AniList.
@@ -422,6 +431,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            anilist_trending,
             anilist_auth_status,
             anilist_connect,
             anilist_viewer,

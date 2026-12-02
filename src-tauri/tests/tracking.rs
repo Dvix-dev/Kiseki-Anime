@@ -85,6 +85,47 @@ fn viewer_returns_the_connected_account() {
 }
 
 #[test]
+fn trending_returns_releasing_anime_without_authentication() {
+    let payload = r#"{"data":{"Page":{"media":[
+        {"id":21,"title":{"userPreferred":"Frieren"},"coverImage":{"large":"https://example.com/frieren.jpg"},"episodes":28},
+        {"id":77,"title":null,"coverImage":null,"episodes":null}
+    ]}}}"#;
+
+    let (base, handle) = mock_server(vec![("200 OK", payload)]);
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+    let media = client.trending().expect("catálogo");
+
+    assert_eq!(media.len(), 2);
+    assert_eq!(media[0].id, 21);
+    assert_eq!(media[0].title, "Frieren");
+    assert_eq!(
+        media[0].cover_url.as_deref(),
+        Some("https://example.com/frieren.jpg")
+    );
+    assert_eq!(media[0].episodes, Some(28));
+
+    assert_eq!(media[1].title, "Anime 77");
+    assert_eq!(media[1].cover_url, None);
+    assert_eq!(media[1].episodes, None);
+
+    let requests = handle.join().expect("servidor");
+    assert!(requests[0].contains("TRENDING_DESC"));
+    assert!(requests[0].contains("RELEASING"));
+    assert!(!requests[0].contains("Bearer"));
+}
+
+#[test]
+fn empty_trending_page_returns_no_media() {
+    let (base, handle) = mock_server(vec![("200 OK", r#"{"data":{"Page":{"media":[]}}}"#)]);
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+
+    assert!(client.trending().expect("catálogo").is_empty());
+    handle.join().expect("servidor");
+}
+
+#[test]
 fn viewer_requires_a_stored_token() {
     let database = Database::open_in_memory().expect("base de datos");
     let client = AniListClient::with_endpoint("http://127.0.0.1:9/graphql");

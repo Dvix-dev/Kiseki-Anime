@@ -24,6 +24,8 @@ const LIBRARY_QUERY: &str = "query Library($userId: Int) { MediaListCollection(u
 
 const SAVE_ENTRY_MUTATION: &str = "mutation SaveEntry($mediaId: Int, $progress: Int, $status: MediaListStatus) { SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status) { id } }";
 
+const TRENDING_QUERY: &str = "query Trending { Page(page: 1, perPage: 20) { media(sort: TRENDING_DESC, type: ANIME, status: RELEASING) { id title { userPreferred } coverImage { large } episodes } } }";
+
 /// Entrada de la biblioteca del usuario ya normalizada.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,6 +44,20 @@ pub struct LibraryEntry {
     pub score: Option<i64>,
     /// Instante (segundos UNIX) de la última modificación en AniList.
     pub updated_at: Option<i64>,
+}
+
+/// Resumen de un anime del catálogo, sin datos de la lista del usuario.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaSummary {
+    /// ID del anime en AniList.
+    pub id: i64,
+    /// Título preferido por el usuario.
+    pub title: String,
+    /// Portada, si AniList la tiene.
+    pub cover_url: Option<String>,
+    /// Total de episodios, si se conoce.
+    pub episodes: Option<i64>,
 }
 
 /// Traduce el estado de AniList al modelo local.
@@ -162,6 +178,33 @@ impl AniListClient {
         Ok(entries)
     }
 
+    /// Descarga el catálogo de anime en emisión, ordenado por popularidad.
+    ///
+    /// La consulta es pública: no requiere token ni cuenta conectada.
+    pub fn trending(&self) -> Result<Vec<MediaSummary>, TrackingError> {
+        let payload: PagePayload = self.query_public(TRENDING_QUERY)?;
+
+        let media = payload.page.map(|page| page.media).unwrap_or_default();
+
+        Ok(media
+            .into_iter()
+            .map(|node| {
+                let title = node
+                    .title
+                    .and_then(|title| title.user_preferred)
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or_else(|| format!("Anime {}", node.id));
+
+                MediaSummary {
+                    id: node.id,
+                    title,
+                    cover_url: node.cover_image.and_then(|cover| cover.large),
+                    episodes: node.episodes,
+                }
+            })
+            .collect())
+    }
+
     /// Envía el progreso de un anime a la lista del usuario.
     pub fn save_entry(
         &self,
@@ -198,13 +241,28 @@ impl AniListClient {
         query: &str,
         variables: serde_json::Value,
     ) -> Result<T, TrackingError> {
+        self.send(query, variables, Some(access_token))
+    }
+
+    fn query_public<T: for<'de> Deserialize<'de>>(&self, query: &str) -> Result<T, TrackingError> {
+        self.send(query, serde_json::json!({}), None)
+    }
+
+    fn send<T: for<'de> Deserialize<'de>>(
+        &self,
+        query: &str,
+        variables: serde_json::Value,
+        access_token: Option<&str>,
+    ) -> Result<T, TrackingError> {
         let body = serde_json::json!({ "query": query, "variables": variables });
 
-        let response = self
-            .http
-            .post(&self.endpoint)
-            .header("Authorization", format!("Bearer {access_token}"))
-            .json(&body)
+        let mut request = self.http.post(&self.endpoint).json(&body);
+
+        if let Some(token) = access_token {
+            request = request.header("Authorization", format!("Bearer {token}"));
+        }
+
+        let response = request
             .send()
             .map_err(|error| TrackingError::Network(error.to_string()))?;
 
@@ -316,6 +374,35 @@ struct GraphQlResponse<T> {
 #[derive(Debug, Deserialize)]
 struct GraphQlError {
     message: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct PagePayload {
+    #[serde(rename = "Page")]
+    page: Option<Page>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Page {
+    #[serde(default)]
+    media: Vec<MediaSummaryNode>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaSummaryNode {
+    id: i64,
+    #[serde(default)]
+    title: Option<MediaTitle>,
+    #[serde(default, rename = "coverImage")]
+    cover_image: Option<CoverImage>,
+    #[serde(default)]
+    episodes: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CoverImage {
+    #[serde(default)]
+    large: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
