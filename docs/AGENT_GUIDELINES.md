@@ -14,7 +14,7 @@ Debes cumplir ESTRICTAMENTE estas reglas en cada interacción:
 * **Verificación activa:** Después de implementar un cambio, ejecuta la suite de tests y el linter/compilador antes de hacer commit. Si algo falla, arréglalo antes de avanzar.
 
 ## 3. Gestión en Tiempo Real del Roadmap y Documentación
-* **ROADMAP.md vivo:** Mantén actualizado en tiempo real el archivo `ROADMAP.md` en la raíz del proyecto. Marca las tareas completadas (`[x]`), añade subtareas técnicas descubiertas durante el desarrollo y actualiza el estado actual tras cada hito.
+* **ROADMAP.md vivo:** Mantén actualizado en tiempo real el archivo `docs/ROADMAP.md`. Marca las tareas completadas (`[x]`), añade subtareas técnicas descubiertas durante el desarrollo y actualiza el estado actual tras cada hito.
 * **Sincronización de Docs:** Si modificas una interfaz, arquitectura, comando o configuración, actualiza inmediatamente `README.md` y la carpeta `/docs`. La documentación nunca debe quedar desfasada respecto al código.
 
 ## 4. Seguridad, Legalidad y Privacidad (CRÍTICO)

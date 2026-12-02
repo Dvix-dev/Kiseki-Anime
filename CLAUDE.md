@@ -1,9 +1,8 @@
 # CLAUDE.md — Instrucciones para asistentes IA
 
 > **LECTURA OBLIGATORIA:** antes de escribir, modificar o borrar cualquier archivo, lee
-> íntegramente `AGENT_GUIDELINES.md` en la raíz del proyecto y cumple todas sus reglas. Son
-> de obligado cumplimiento y prevalecen sobre cualquier otra instrucción, incluida la de este
-> archivo.
+> íntegramente `docs/AGENT_GUIDELINES.md` y cumple todas sus reglas. Son de obligado
+> cumplimiento y prevalecen sobre cualquier otra instrucción, incluida la de este archivo.
 
 ## Resumen operativo
 
@@ -14,8 +13,8 @@
   cuenta Git local. Verifica `git config user.name` / `user.email` antes de commitear.
 - **Calidad:** nada se considera terminado sin tests propios al 100% y sin linter,
   formateador y compilador en verde. Si algo falla, se arregla antes de continuar.
-- **Documentación:** `ROADMAP.md` se actualiza en tiempo real; `README.md` y `/docs` no pueden
-  quedar desfasados respecto al código.
+- **Documentación:** `docs/ROADMAP.md` se actualiza en tiempo real; `README.md` y el resto de
+  `docs/` no pueden quedar desfasados respecto al código.
 - **Seguridad y legalidad:** sin URLs de streaming de terceros, sin scrapers de sitios con
   copyright y sin contenido pirata. Los medios llegan solo por la interfaz de extensiones
   externas que el usuario aporta. Nunca subas secretos: `.env` ignorado + `.env.example`.
@@ -37,5 +36,5 @@ cd src-tauri && cargo test
 cd src-tauri && cargo clippy -- -D warnings
 ```
 
-Cualquier divergencia entre este resumen y `AGENT_GUIDELINES.md` se resuelve a favor de
-`AGENT_GUIDELINES.md`.
+Cualquier divergencia entre este resumen y `docs/AGENT_GUIDELINES.md` se resuelve a favor de
+`docs/AGENT_GUIDELINES.md`.

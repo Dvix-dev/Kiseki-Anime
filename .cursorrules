@@ -1,8 +1,8 @@
 # Kiseki Anime — Reglas para agentes IA (Cursor)
 
-> **PROTOCOLO OBLIGATORIO ANTES DE ACTUAR:** lee `AGENT_GUIDELINES.md` de la raíz del
-> proyecto íntegro y obedécelo sin excepciones. Si este archivo contradice
-> `AGENT_GUIDELINES.md`, gana `AGENT_GUIDELINES.md`. Nunca actúes sin haberlo leído.
+> **PROTOCOLO OBLIGATORIO ANTES DE ACTUAR:** lee `docs/AGENT_GUIDELINES.md` íntegro y
+> obedécelo sin excepciones. Si este archivo contradice `docs/AGENT_GUIDELINES.md`, gana
+> `docs/AGENT_GUIDELINES.md`. Nunca actúes sin haberlo leído.
 
 ## Contexto del proyecto
 
@@ -18,7 +18,7 @@ React/TypeScript + TailwindCSS). Prioriza calidad visual (Anime4K 4K, interpolac
    `chore:`).
 2. **Cero código sin probar:** ninguna funcionalidad se da por terminada sin tests que pasen
    al 100% y sin linter/formateador en verde.
-3. **Documentación viva:** actualiza `ROADMAP.md` en tiempo real (incluidas subtareas nuevas)
+3. **Documentación viva:** actualiza `docs/ROADMAP.md` en tiempo real (incluidas subtareas nuevas)
    y sincroniza `README.md` y `/docs` ante cualquier cambio de interfaz, arquitectura,
    comando o configuración.
 4. **Legalidad:** prohibido incluir URLs de streaming de terceros, scrapers de sitios con

@@ -126,18 +126,19 @@ La integración continua (`.github/workflows/ci.yml`) ejecuta formato, lint y te
 │   ├── pages/                # Vistas de la aplicación
 │   ├── services/             # Tracking AniList/MAL y gestor de extensiones
 │   └── types/                # Contratos estrictos de TypeScript
-└── src-tauri/                # Backend Rust (Tauri v2)
-    ├── src/player/           # libmpv y shaders Anime4K
-    ├── src/db/               # Persistencia SQLite y migraciones
-    ├── src/extensions/       # Contrato de extensiones externas
-    └── tests/                # Tests de integración en Rust
+├── src-tauri/                # Backend Rust (Tauri v2)
+│   ├── src/player/           # libmpv y shaders Anime4K
+│   ├── src/db/               # Persistencia SQLite y migraciones
+│   ├── src/extensions/       # Contrato de extensiones externas
+│   └── tests/                # Tests de integración en Rust
+└── docs/                     # Roadmap y directrices del proyecto
 ```
 
 ---
 
 ## 🗺️ Roadmap
 
-El progreso detallado y en tiempo real del proyecto se gestiona en el archivo [ROADMAP.md](./ROADMAP.md).
+El progreso detallado y en tiempo real del proyecto se gestiona en [docs/ROADMAP.md](./docs/ROADMAP.md).
 
 ---
 
@@ -153,6 +154,6 @@ El progreso detallado y en tiempo real del proyecto se gestiona en el archivo [R
 
 ## 🤝 Contribuciones y Licencia
 
-Las contribuciones son bienvenidas. Por favor, revisa las [directrices del proyecto](./AGENT_GUIDELINES.md) antes de abrir una Pull Request y asegúrate de que todos los tests pasan correctamente.
+Las contribuciones son bienvenidas. Por favor, revisa las [directrices del proyecto](./docs/AGENT_GUIDELINES.md) antes de abrir una Pull Request y asegúrate de que todos los tests pasan correctamente.
 
 Distribuido bajo licencia MIT. Consulta el archivo [LICENSE](./LICENSE) para más información.
