@@ -26,6 +26,8 @@ const SAVE_ENTRY_MUTATION: &str = "mutation SaveEntry($mediaId: Int, $progress: 
 
 const TRENDING_QUERY: &str = "query Trending { Page(page: 1, perPage: 20) { media(sort: TRENDING_DESC, type: ANIME, status: RELEASING) { id title { userPreferred } coverImage { large } episodes } } }";
 
+const SEARCH_QUERY: &str = "query Search($search: String, $genre: String, $year: Int, $format: MediaFormat, $status: MediaStatus, $sort: [MediaSort]) { Page(page: 1, perPage: 30) { media(search: $search, type: ANIME, genre: $genre, seasonYear: $year, format: $format, status: $status, sort: $sort) { id title { userPreferred } coverImage { large } episodes format status seasonYear averageScore } } }";
+
 /// Entrada de la biblioteca del usuario ya normalizada.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -58,6 +60,62 @@ pub struct MediaSummary {
     pub cover_url: Option<String>,
     /// Total de episodios, si se conoce.
     pub episodes: Option<i64>,
+    /// Formato de emisión (`TV`, `MOVIE`, `OVA`…), si se conoce.
+    #[serde(default)]
+    pub format: Option<String>,
+    /// Estado de emisión en AniList (`RELEASING`, `FINISHED`…).
+    #[serde(default)]
+    pub status: Option<String>,
+    /// Año de la temporada de estreno, si se conoce.
+    #[serde(default)]
+    pub season_year: Option<i64>,
+    /// Puntuación media de la comunidad (0-100).
+    #[serde(default)]
+    pub average_score: Option<i64>,
+}
+
+/// Filtros del buscador global; los campos vacíos no acotan la búsqueda.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchFilters {
+    /// Texto libre; si está vacío se listan los títulos más populares.
+    #[serde(default)]
+    pub search: String,
+    /// Género de AniList (`Action`, `Romance`…).
+    #[serde(default)]
+    pub genre: Option<String>,
+    /// Año de la temporada de estreno.
+    #[serde(default)]
+    pub year: Option<i64>,
+    /// Formato de emisión (`TV`, `MOVIE`, `OVA`…).
+    #[serde(default)]
+    pub format: Option<String>,
+    /// Estado de emisión (`RELEASING`, `FINISHED`…).
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+impl SearchFilters {
+    /// Variables GraphQL con los filtros vacíos normalizados a `null`.
+    ///
+    /// Sin texto de búsqueda se ordena por popularidad, porque `SEARCH_MATCH`
+    /// solo tiene sentido cuando hay una consulta.
+    pub fn variables(&self) -> serde_json::Value {
+        let search = (!self.search.trim().is_empty()).then(|| self.search.trim());
+
+        serde_json::json!({
+            "search": search,
+            "genre": self.genre.as_deref().filter(|value| !value.is_empty()),
+            "year": self.year,
+            "format": self.format.as_deref().filter(|value| !value.is_empty()),
+            "status": self.status.as_deref().filter(|value| !value.is_empty()),
+            "sort": if search.is_some() {
+                vec!["SEARCH_MATCH"]
+            } else {
+                vec!["POPULARITY_DESC"]
+            },
+        })
+    }
 }
 
 /// Traduce el estado de AniList al modelo local.
@@ -184,24 +242,28 @@ impl AniListClient {
     pub fn trending(&self) -> Result<Vec<MediaSummary>, TrackingError> {
         let payload: PagePayload = self.query_public(TRENDING_QUERY)?;
 
-        let media = payload.page.map(|page| page.media).unwrap_or_default();
-
-        Ok(media
+        Ok(payload
+            .page
+            .map(|page| page.media)
+            .unwrap_or_default()
             .into_iter()
-            .map(|node| {
-                let title = node
-                    .title
-                    .and_then(|title| title.user_preferred)
-                    .filter(|value| !value.is_empty())
-                    .unwrap_or_else(|| format!("Anime {}", node.id));
+            .map(MediaSummaryNode::into_summary)
+            .collect())
+    }
 
-                MediaSummary {
-                    id: node.id,
-                    title,
-                    cover_url: node.cover_image.and_then(|cover| cover.large),
-                    episodes: node.episodes,
-                }
-            })
+    /// Busca anime en el catálogo público de AniList con filtros opcionales.
+    ///
+    /// La consulta no requiere cuenta: el buscador funciona sin conectar el
+    /// tracking.
+    pub fn search(&self, filters: &SearchFilters) -> Result<Vec<MediaSummary>, TrackingError> {
+        let payload: PagePayload = self.send(SEARCH_QUERY, filters.variables(), None)?;
+
+        Ok(payload
+            .page
+            .map(|page| page.media)
+            .unwrap_or_default()
+            .into_iter()
+            .map(MediaSummaryNode::into_summary)
             .collect())
     }
 
@@ -397,6 +459,35 @@ struct MediaSummaryNode {
     cover_image: Option<CoverImage>,
     #[serde(default)]
     episodes: Option<i64>,
+    #[serde(default)]
+    format: Option<String>,
+    #[serde(default)]
+    status: Option<String>,
+    #[serde(default, rename = "seasonYear")]
+    season_year: Option<i64>,
+    #[serde(default, rename = "averageScore")]
+    average_score: Option<i64>,
+}
+
+impl MediaSummaryNode {
+    fn into_summary(self) -> MediaSummary {
+        let title = self
+            .title
+            .and_then(|title| title.user_preferred)
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| format!("Anime {}", self.id));
+
+        MediaSummary {
+            id: self.id,
+            title,
+            cover_url: self.cover_image.and_then(|cover| cover.large),
+            episodes: self.episodes,
+            format: self.format,
+            status: self.status,
+            season_year: self.season_year,
+            average_score: self.average_score,
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]

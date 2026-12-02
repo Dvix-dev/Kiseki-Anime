@@ -6,7 +6,9 @@ use std::thread;
 
 use kiseki_anime_lib::auth::AniListOAuth;
 use kiseki_anime_lib::db::{Database, StoredToken};
-use kiseki_anime_lib::tracking::anilist::{connected_viewer, AniListClient, TrackingError};
+use kiseki_anime_lib::tracking::anilist::{
+    connected_viewer, AniListClient, SearchFilters, TrackingError,
+};
 
 const REDIRECT_URI: &str = "http://127.0.0.1:1421/auth/anilist/callback";
 
@@ -123,6 +125,59 @@ fn empty_trending_page_returns_no_media() {
 
     assert!(client.trending().expect("catálogo").is_empty());
     handle.join().expect("servidor");
+}
+
+#[test]
+fn search_sends_filters_and_returns_metadata() {
+    let payload = r#"{"data":{"Page":{"media":[
+        {"id":5,"title":{"userPreferred":"Bocchi the Rock!"},"coverImage":{"large":"https://example.com/bocchi.jpg"},"episodes":12,"format":"TV","status":"FINISHED","seasonYear":2022,"averageScore":86}
+    ]}}}"#;
+
+    let (base, handle) = mock_server(vec![("200 OK", payload)]);
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+    let filters = SearchFilters {
+        search: "  bocchi  ".to_string(),
+        genre: Some("Comedy".to_string()),
+        year: Some(2022),
+        format: Some("TV".to_string()),
+        status: Some("FINISHED".to_string()),
+    };
+
+    let media = client.search(&filters).expect("búsqueda");
+
+    assert_eq!(media.len(), 1);
+    assert_eq!(media[0].title, "Bocchi the Rock!");
+    assert_eq!(media[0].format.as_deref(), Some("TV"));
+    assert_eq!(media[0].status.as_deref(), Some("FINISHED"));
+    assert_eq!(media[0].season_year, Some(2022));
+    assert_eq!(media[0].average_score, Some(86));
+
+    let requests = handle.join().expect("servidor");
+    assert!(requests[0].contains(r#""search":"bocchi""#));
+    assert!(requests[0].contains(r#""genre":"Comedy""#));
+    assert!(requests[0].contains(r#""year":2022"#));
+    assert!(requests[0].contains("SEARCH_MATCH"));
+    assert!(!requests[0].contains("Bearer"));
+}
+
+#[test]
+fn search_without_text_sorts_by_popularity_and_omits_empty_filters() {
+    let (base, handle) = mock_server(vec![("200 OK", r#"{"data":{"Page":{"media":[]}}}"#)]);
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+    let filters = SearchFilters {
+        search: "   ".to_string(),
+        genre: Some(String::new()),
+        ..SearchFilters::default()
+    };
+
+    assert!(client.search(&filters).expect("búsqueda").is_empty());
+
+    let requests = handle.join().expect("servidor");
+    assert!(requests[0].contains(r#""sort":["POPULARITY_DESC"]"#));
+    assert!(requests[0].contains(r#""search":null"#));
+    assert!(requests[0].contains(r#""genre":null"#));
 }
 
 #[test]

@@ -1,5 +1,6 @@
 import { AiringNow } from "../components/AiringNow";
 import { ContinueWatching } from "../components/ContinueWatching";
+import { GlobalSearch } from "../components/GlobalSearch";
 import { PersonalLibrary } from "../components/PersonalLibrary";
 import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
@@ -32,6 +33,8 @@ export function HomePage() {
       <PersonalLibrary />
 
       <AiringNow />
+
+      <GlobalSearch />
 
       {TRACKING_PROVIDERS.map((provider) => (
         <TrackingCard key={provider.id} provider={provider} />

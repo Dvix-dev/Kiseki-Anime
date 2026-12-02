@@ -25,7 +25,7 @@ use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::AnimeProgress;
 use db::Database;
 use sync::{PullOutcome, SyncOutcome};
-use tracking::anilist::{AniListClient, MediaSummary, TrackingError, Viewer};
+use tracking::anilist::{AniListClient, MediaSummary, SearchFilters, TrackingError, Viewer};
 use tracking::mal::MalClient;
 
 /// Nombre visible de la aplicación.
@@ -136,6 +136,15 @@ fn spawn_automatic_sync(handle: tauri::AppHandle) {
 #[tauri::command]
 async fn anilist_trending() -> Result<Vec<MediaSummary>, String> {
     tauri::async_runtime::spawn_blocking(|| AniListClient::new().trending())
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
+}
+
+/// Busca anime en el catálogo público con filtros opcionales.
+#[tauri::command]
+async fn anilist_search(filters: SearchFilters) -> Result<Vec<MediaSummary>, String> {
+    tauri::async_runtime::spawn_blocking(move || AniListClient::new().search(&filters))
         .await
         .map_err(|error| error.to_string())?
         .map_err(|error| error.to_string())
@@ -432,6 +441,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             anilist_trending,
+            anilist_search,
             anilist_auth_status,
             anilist_connect,
             anilist_viewer,
