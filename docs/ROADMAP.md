@@ -53,7 +53,7 @@ Objetivo: Desacoplar al 100% el origen de los vídeos del núcleo de la app.
   - [x] Leer, validar y persistir manifiestos locales o remotos como extensiones instaladas.
   - [x] Cliente HTTP que ejecute el contrato `SourceExtension` de una extensión instalada, con el protocolo documentado en `docs/extensions.md`.
 - [x] Crear gestor de extensiones en la UI (instalar, activar/desactivar, actualizar y eliminar).
-- [ ] Crear un **Mock Provider** de pruebas (usando vídeos libres de derechos como *Big Buck Bunny*) para validar reproducción y tests sin dependencias externas.
+- [x] Crear un **Mock Provider** de pruebas (usando vídeos libres de derechos como *Big Buck Bunny*) para validar reproducción y tests sin dependencias externas.
 
 ---
 

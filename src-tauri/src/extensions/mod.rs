@@ -10,9 +10,11 @@ use thiserror::Error;
 
 mod client;
 mod loader;
+mod mock;
 
 pub use client::HttpExtension;
 pub use loader::{ManifestLoader, MAX_MANIFEST_BYTES};
+pub use mock::{MockProvider, BIG_BUCK_BUNNY_URL, MOCK_PROVIDER_ID};
 
 /// Errores de validación de manifiestos de extensión.
 #[derive(Debug, Error, PartialEq, Eq)]

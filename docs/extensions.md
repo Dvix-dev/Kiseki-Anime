@@ -75,6 +75,13 @@ y usan `camelCase` en JSON:
 - `SubtitleTrack`: `url`, `language`, `format` (`ass` o `srt`).
 - `StreamSource`: `url`, `quality`, `language`, `subtitles`.
 
+## Proveedor de pruebas
+
+`src-tauri/src/extensions/mock.rs` incluye `MockProvider`, una implementación en
+memoria del contrato con un único título: *Big Buck Bunny* (Blender Foundation),
+con su vídeo libre de derechos. Permite probar búsqueda, ficha, episodios y
+fuentes sin instalar ninguna extensión externa ni depender de la red.
+
 ## Responsabilidad legal
 
 La extensión es responsable del origen de sus datos y de las URLs que devuelva.
