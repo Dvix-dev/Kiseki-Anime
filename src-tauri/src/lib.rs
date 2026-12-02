@@ -17,10 +17,12 @@ pub mod auth;
 pub mod db;
 pub mod extensions;
 pub mod player;
+pub mod sync;
 pub mod tracking;
 
 use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::Database;
+use sync::SyncOutcome;
 use tracking::anilist::{connected_viewer, AniListClient, TrackingError, Viewer};
 
 /// Nombre visible de la aplicación.
@@ -115,6 +117,29 @@ async fn anilist_viewer(state: State<'_, AppState>) -> Result<Option<Viewer>, St
     .map_err(|error| error.to_string())?
 }
 
+/// Encola el progreso local y lo envía a AniList.
+#[tauri::command]
+async fn anilist_sync_progress(state: State<'_, AppState>) -> Result<SyncOutcome, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        database
+            .enqueue_local_progress(PROVIDER_ANILIST)
+            .map_err(|error| error.to_string())?;
+
+        let oauth = AniListOAuth::from_env().ok();
+
+        sync::push_pending(&database, oauth.as_ref(), &AniListClient::new())
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 /// Elimina el token de AniList del equipo.
 #[tauri::command]
 fn anilist_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
@@ -144,6 +169,7 @@ pub fn run() {
             anilist_auth_status,
             anilist_connect,
             anilist_viewer,
+            anilist_sync_progress,
             anilist_disconnect
         ])
         .run(tauri::generate_context!())

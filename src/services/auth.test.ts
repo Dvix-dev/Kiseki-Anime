@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { connectAniList, disconnectAniList, fetchAniListStatus, isDesktopRuntime } from "./auth";
+import {
+  connectAniList,
+  disconnectAniList,
+  fetchAniListStatus,
+  isDesktopRuntime,
+  syncAniListProgress,
+} from "./auth";
 
 describe("servicio de autenticación", () => {
   it("no se considera runtime de escritorio en el navegador", () => {
@@ -18,5 +24,6 @@ describe("servicio de autenticación", () => {
   it("rechaza conectar fuera de la app de escritorio", async () => {
     await expect(connectAniList()).rejects.toThrow(/app de escritorio/);
     await expect(disconnectAniList()).rejects.toThrow(/app de escritorio/);
+    await expect(syncAniListProgress()).rejects.toThrow(/app de escritorio/);
   });
 });

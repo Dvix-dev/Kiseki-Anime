@@ -6,6 +6,7 @@ import {
   fetchAniListViewer,
   fetchAniListStatus,
   isDesktopRuntime,
+  syncAniListProgress,
   type AniListStatus,
   type AniListViewer,
 } from "../services/auth";
@@ -32,6 +33,8 @@ export function AniListCard() {
   const [status, setStatus] = useState<AniListStatus | null>(null);
   const [viewer, setViewer] = useState<AniListViewer | null>(null);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -94,6 +97,25 @@ export function AniListCard() {
     }
   }, []);
 
+  const handleSync = useCallback(async () => {
+    setSyncing(true);
+    setError(null);
+    setSyncMessage(null);
+
+    try {
+      const outcome = await syncAniListProgress();
+      setSyncMessage(
+        outcome.lastError
+          ? `Sincronizados ${outcome.synced}. Quedan ${outcome.pending}: ${outcome.lastError}`
+          : `Sincronizados ${outcome.synced}. Quedan ${outcome.pending} pendientes.`,
+      );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSyncing(false);
+    }
+  }, []);
+
   const canAct = desktop && status?.configured === true && !busy;
 
   return (
@@ -122,6 +144,7 @@ export function AniListCard() {
       </div>
 
       {error ? <p className="text-xs text-rose-400">{error}</p> : null}
+      {syncMessage ? <p className="text-xs text-slate-500">{syncMessage}</p> : null}
 
       <div className="flex gap-3">
         <button
@@ -141,6 +164,17 @@ export function AniListCard() {
             onClick={() => void run(disconnectAniList)}
           >
             Desconectar
+          </button>
+        ) : null}
+
+        {status?.connected ? (
+          <button
+            type="button"
+            className="rounded-lg border border-kiseki-600 px-4 py-2 text-sm text-kiseki-300 disabled:opacity-40"
+            disabled={!desktop || syncing}
+            onClick={() => void handleSync()}
+          >
+            {syncing ? "Sincronizando…" : "Sincronizar progreso"}
           </button>
         ) : null}
       </div>

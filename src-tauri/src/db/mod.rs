@@ -13,12 +13,14 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+mod sync_queue;
 mod tokens;
 
+pub use sync_queue::PendingSync;
 pub use tokens::StoredToken;
 
 /// Versión de esquema que la aplicación espera tras aplicar las migraciones.
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// Errores de la capa de persistencia.
 #[derive(Debug, Error)]
@@ -146,6 +148,10 @@ const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 2,
         sql: include_str!("migrations/002_auth_tokens.sql"),
+    },
+    Migration {
+        version: 3,
+        sql: include_str!("migrations/003_sync_queue.sql"),
     },
 ];
 

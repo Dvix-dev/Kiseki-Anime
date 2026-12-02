@@ -10,12 +10,14 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::auth::{AniListOAuth, AuthError, PROVIDER_ANILIST};
-use crate::db::{Database, DbError, StoredToken};
+use crate::db::{Database, DbError, MediaStatus, StoredToken};
 
 /// Endpoint GraphQL oficial de AniList.
 pub const ANILIST_GRAPHQL_URL: &str = "https://graphql.anilist.co";
 
 const VIEWER_QUERY: &str = "query Viewer { Viewer { id name avatar { large } } }";
+
+const SAVE_ENTRY_MUTATION: &str = "mutation SaveEntry($mediaId: Int, $progress: Int, $status: MediaListStatus) { SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status) { id } }";
 
 /// Errores de la capa de sincronización.
 #[derive(Debug, Error)]
@@ -101,12 +103,43 @@ impl AniListClient {
             .ok_or_else(|| TrackingError::InvalidResponse("falta el campo Viewer".to_string()))
     }
 
+    /// Envía el progreso de un anime a la lista del usuario.
+    pub fn save_entry(
+        &self,
+        access_token: &str,
+        media_id: i64,
+        progress: i64,
+        status: MediaStatus,
+    ) -> Result<(), TrackingError> {
+        let variables = serde_json::json!({
+            "mediaId": media_id,
+            "progress": progress,
+            "status": anilist_status(status),
+        });
+
+        let payload: SaveEntryPayload =
+            self.query_with_variables(access_token, SAVE_ENTRY_MUTATION, variables)?;
+
+        payload.entry.map(|_| ()).ok_or_else(|| {
+            TrackingError::InvalidResponse("falta el campo SaveMediaListEntry".to_string())
+        })
+    }
+
     fn query<T: for<'de> Deserialize<'de>>(
         &self,
         access_token: &str,
         query: &str,
     ) -> Result<T, TrackingError> {
-        let body = serde_json::json!({ "query": query });
+        self.query_with_variables(access_token, query, serde_json::json!({}))
+    }
+
+    fn query_with_variables<T: for<'de> Deserialize<'de>>(
+        &self,
+        access_token: &str,
+        query: &str,
+        variables: serde_json::Value,
+    ) -> Result<T, TrackingError> {
+        let body = serde_json::json!({ "query": query, "variables": variables });
 
         let response = self
             .http
@@ -146,15 +179,7 @@ pub fn connected_viewer(
     oauth: Option<&AniListOAuth>,
     client: &AniListClient,
 ) -> Result<Viewer, TrackingError> {
-    let stored = database
-        .get_token(PROVIDER_ANILIST)?
-        .ok_or(TrackingError::NotConnected)?;
-
-    let token = if is_expired(&stored) {
-        refresh(database, oauth, &stored)?
-    } else {
-        stored
-    };
+    let token = fresh_token(database, oauth)?;
 
     match client.viewer(&token.access_token) {
         Ok(viewer) => Ok(viewer),
@@ -163,6 +188,42 @@ pub fn connected_viewer(
             client.viewer(&renewed.access_token)
         }
         Err(error) => Err(error),
+    }
+}
+
+/// Devuelve un token utilizable, renovándolo si ha caducado.
+pub fn fresh_token(
+    database: &Database,
+    oauth: Option<&AniListOAuth>,
+) -> Result<StoredToken, TrackingError> {
+    let stored = database
+        .get_token(PROVIDER_ANILIST)?
+        .ok_or(TrackingError::NotConnected)?;
+
+    if is_expired(&stored) {
+        refresh(database, oauth, &stored)
+    } else {
+        Ok(stored)
+    }
+}
+
+/// Renueva la sesión actual y persiste el token nuevo.
+pub fn renew_session(
+    database: &Database,
+    oauth: Option<&AniListOAuth>,
+    current: &StoredToken,
+) -> Result<StoredToken, TrackingError> {
+    refresh(database, oauth, current)
+}
+
+/// Traduce el estado local al enum `MediaListStatus` de AniList.
+pub fn anilist_status(status: MediaStatus) -> &'static str {
+    match status {
+        MediaStatus::Watching => "CURRENT",
+        MediaStatus::Completed => "COMPLETED",
+        MediaStatus::Paused => "PAUSED",
+        MediaStatus::Dropped => "DROPPED",
+        MediaStatus::Planning => "PLANNING",
     }
 }
 
@@ -210,6 +271,15 @@ struct GraphQlResponse<T> {
 struct GraphQlError {
     message: String,
 }
+
+#[derive(Debug, Deserialize)]
+struct SaveEntryPayload {
+    #[serde(rename = "SaveMediaListEntry")]
+    entry: Option<SavedEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SavedEntry {}
 
 #[derive(Debug, Deserialize)]
 struct ViewerPayload {

@@ -17,7 +17,7 @@ fn schema_includes_auth_tokens_table() {
     let database = Database::open_in_memory().expect("base de datos en memoria");
 
     assert_eq!(database.schema_version().expect("versión"), SCHEMA_VERSION);
-    assert_eq!(SCHEMA_VERSION, 2);
+    assert_eq!(SCHEMA_VERSION, 3);
     assert!(database.table_exists("auth_tokens").expect("tabla"));
 }
 
