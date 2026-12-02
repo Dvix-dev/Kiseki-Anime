@@ -1,0 +1,116 @@
+# ✨ Kiseki Anime
+
+> **Anime al siguiente nivel.** Un cliente de código abierto, ultraligero y multiplataforma diseñado para disfrutar del anime en **4K reescalado y 60fps**, con sincronización total y arquitectura 100% agnóstica.
+
+![Estado](https://img.shields.io/badge/Estado-En%20Desarrollo-blueviolet?style=for-the-badge)
+![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=for-the-badge&logo=tauri&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-Backend-000000?style=for-the-badge&logo=rust&logoColor=white)
+![Plataformas](https://img.shields.io/badge/Plataformas-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20iOS-success?style=for-the-badge)
+![Licencia](https://img.shields.io/badge/Licencia-MIT-green?style=for-the-badge)
+
+---
+
+## 🚀 ¿Qué es Kiseki Anime?
+
+**Kiseki Anime** nace para unificar en una sola aplicación rápida y moderna todo lo que un entusiasta del anime necesita: máxima fidelidad visual sin configuraciones imposibles, control absoluto de tu historial de visionado y libertad total para gestionar tus propias fuentes.
+
+### Características Principales
+
+* **🎨 Calidad Visual "Next-Level" (PC):** Motor nativo basado en `libmpv` con perfiles en un clic para reescalado **4K (Anime4K)** e interpolación a **60fps** en tiempo real, totalmente gratis y sin depender de software externo.
+* **🔄 Sincronización Total:** Integración bidireccional con **AniList** y **MyAnimeList (MAL)**. Guarda el episodio y el segundo exacto en tu base de datos local SQLite, con soporte offline y sincronización automática al recuperar conexión.
+* **📱 Experiencia Móvil Fluida:** Interfaz adaptada a pantallas táctiles con soporte nativo para delegar la reproducción a **reproductores externos** (SVPlayer, MPV-Android, VLC, MX Player, mpv∞) manteniendo el tracking sincronizado.
+* **🧩 Sistema de Extensiones Agnóstico:** El núcleo de Kiseki no aloja ni incluye contenido. Funciona mediante un contrato estándar de plugins externos que el usuario gestiona de forma independiente.
+* **⚡ Ultraligero:** Construido con **Tauri v2** y **Rust**, consumiendo una fracción de la memoria RAM que requieren los clientes basados en Electron.
+* **⏭️ Comodidad Real:** Detección automática de intros/outros vía **AniSkip**, soporte para múltiples pistas de audio/subtítulos (ASS/SRT) y modo oscuro OLED.
+
+---
+
+## 🛠️ Stack Tecnológico
+
+* **Core & Desktop/Mobile Shell:** [Tauri v2](https://v2.tauri.app/) (Rust)
+* **Frontend:** React + TypeScript + TailwindCSS
+* **Base de Datos Local:** SQLite
+* **Motor de Reproducción (PC):** `libmpv` + Shaders GLSL (Anime4K) + VapourSynth (opcional)
+* **Tracking:** AniList GraphQL API & MyAnimeList API v2
+
+---
+
+## 🎯 Guía de Optimización Visual (Notas y Consejos)
+
+Kiseki Anime incluye mejoras visuales integradas de serie, pero si quieres exprimir aún más tu hardware en **PC** o **Móvil**, estas son las mejores configuraciones recomendadas:
+
+### 🖥️ En PC (4K + 60fps)
+
+1. **Opción Integrada y Gratuita (Recomendada):** Activa el perfil **Kiseki Ultra** en los ajustes del reproductor. Combina shaders de **Anime4K** (escalado limpio diseñado específicamente para trazos de animación) con la interpolación nativa de **MPV** (`tscale=oversample`).
+2. **Alternativa Gratuita a Lossless Scaling:** Si prefieres escalar o aplicar filtros a nivel de ventana en Windows, recomendamos **[Magpie](https://github.com/Blinue/Magpie)** (100% gratuito y open-source, compatible con Anime4K, FSR y NIS).
+3. **Generación de Fotogramas por IA (Gratis):** Para gráficas modernas (RTX / RX), puedes habilitar el modo experimental con **VapourSynth + RIFE** directamente desde los ajustes avanzados de MPV.
+4. **Opción Comercial (Máxima Fluidez):** Kiseki soporta modo ventana sin bordes totalmente compatible con **Lossless Scaling** (Steam) para utilizar generación de fotogramas *LSFG* si ya dispones de la herramienta.
+
+### 📱 En Móvil (Android / iOS)
+
+Para lograr 60fps reales y escalado avanzado en teléfono, activa la opción **"Usar reproductor externo"** en los ajustes de Kiseki y selecciona:
+
+* **[SVPlayer](https://www.svp-team.com/):** La mejor opción para interpolación de fotogramas (60fps/120fps) en tiempo real en dispositivos móviles.
+* **[mpv-android](https://github.com/mpv-android/mpv-android):** Gratuito, open-source y compatible con shaders GLSL de Anime4K en móviles de gama media-alta.
+
+---
+
+## 💻 Desarrollo y Compilación Local
+
+### Prerrequisitos
+
+* [Node.js](https://nodejs.org/) (v20+) y `pnpm` (o `npm`)
+* [Rust](https://www.rust-lang.org/) (v1.77+)
+* Dependencias del sistema para [Tauri v2](https://v2.tauri.app/start/prerequisites/)
+* `libmpv` instalado en tu sistema (para compilar el reproductor de escritorio)
+
+### Instalación rápida
+
+```bash
+# 1. Clonar el repositorio
+git clone https://github.com/tu-usuario/kiseki-anime.git
+cd kiseki-anime
+
+# 2. Configurar variables de entorno
+cp .env.example .env
+
+# 3. Instalar dependencias
+pnpm install
+
+# 4. Ejecutar en modo desarrollo (PC)
+pnpm tauri dev
+```
+
+### Tests
+
+```bash
+# Tests del frontend
+pnpm test
+
+# Tests del backend en Rust
+cd src-tauri && cargo test
+```
+
+---
+
+## 🗺️ Roadmap
+
+El progreso detallado y en tiempo real del proyecto se gestiona en el archivo [ROADMAP.md](./ROADMAP.md).
+
+---
+
+## ⚖️ Aviso Legal (Disclaimer)
+
+**Kiseki Anime** es exclusivamente un cliente de gestión, seguimiento (tracking) y reproducción de medios de código abierto.
+
+* Este repositorio **NO** aloja, distribuye, indexa ni enlaza a ningún archivo de vídeo, stream ni contenido protegido por derechos de autor.
+* Los desarrolladores no proporcionan, mantienen ni respaldan extensiones o plugins de terceros.
+* El usuario es el único responsable de las fuentes locales o extensiones externas que decida utilizar con la aplicación y del cumplimiento de las leyes aplicables en su país.
+
+---
+
+## 🤝 Contribuciones y Licencia
+
+Las contribuciones son bienvenidas. Por favor, revisa las [directrices del proyecto](./AGENT_GUIDELINES.md) antes de abrir una Pull Request y asegúrate de que todos los tests pasan correctamente.
+
+Distribuido bajo licencia MIT. Consulta el archivo [LICENSE](./LICENSE) para más información.

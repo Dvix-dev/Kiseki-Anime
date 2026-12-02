@@ -1,0 +1,81 @@
+# Roadmap — Kiseki Anime
+
+> **Estado actual:** Fase 0 — Preparación y arquitectura base.
+> **Leyenda:** `[ ]` Pendiente · `[~]` En progreso · `[x]` Completado
+
+---
+
+## Fase 0: Cimientos y Arquitectura Base
+Objetivo: Dejar el repositorio blindado, testeable y listo para escalar en PC y móvil.
+
+- [ ] Inicializar proyecto base con **Tauri v2** (Backend en Rust + Frontend en React/TypeScript + TailwindCSS).
+- [ ] Configurar entorno de desarrollo: linter (ESLint / Clippy), formateador (Prettier / rustfmt) y `.gitignore`.
+- [ ] Configurar suite de testing automatizado (Vitest para frontend + `cargo test` para Rust).
+- [ ] Crear base de datos local **SQLite** para caché de metadatos, progreso offline y ajustes de usuario.
+- [ ] Configurar CI básico en GitHub Actions (ejecución automática de tests y compilación en cada push).
+
+---
+
+## Fase 1: Tracking, Catálogo y Sincronización Total
+Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
+
+- [ ] Implementar autenticación OAuth2 con **AniList** (API principal por velocidad y flexibilidad).
+- [ ] Implementar soporte secundario de sincronización con **MyAnimeList (MAL)**.
+- [ ] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
+- [ ] Implementar modo offline con cola de sincronización automática al recuperar conexión.
+- [ ] Construir vistas principales de UI:
+  - [ ] Home ("Seguir viendo", en emisión, biblioteca personal).
+  - [ ] Buscador global con filtros (género, año, formato, estado).
+  - [ ] Ficha de detalle del anime (sinopsis, lista de episodios, progreso).
+- [ ] Tests de integración con mocks de las APIs de AniList y MAL.
+
+---
+
+## Fase 2: Sistema Agnóstico de Extensiones (Blindaje Legal)
+Objetivo: Desacoplar al 100% el origen de los vídeos del núcleo de la app.
+
+- [ ] Diseñar la interfaz/contrato estándar para plugins de fuentes (`search`, `getAnimeInfo`, `getEpisodes`, `getStreamSources` con soporte multi-idioma/doblaje y subtítulos).
+- [ ] Implementar cargador dinámico de extensiones externas (importación local o mediante URL de manifiesto).
+- [ ] Crear gestor de extensiones en la UI (instalar, activar/desactivar, actualizar y eliminar).
+- [ ] Crear un **Mock Provider** de pruebas (usando vídeos libres de derechos como *Big Buck Bunny*) para validar reproducción y tests sin dependencias externas.
+
+---
+
+## Fase 3: Motor de Reproducción "Next-Level" (PC)
+Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pago.
+
+- [ ] Integrar **libmpv** nativamente en el backend de Rust para escritorio.
+- [ ] Implementar selector de perfiles de calidad visual en 1 clic:
+  - [ ] **Estándar:** Reproducción nativa ligera.
+  - [ ] **Kiseki 4K (Anime4K):** Carga automática de shaders GLSL de Anime4K (modos *Fast* y *HQ*).
+  - [ ] **Kiseki Ultra (4K + 60fps):** Anime4K + interpolación nativa de MPV (`interpolation=yes`, `tscale=oversample`).
+  - [ ] **Experimental (IA):** Soporte opcional para scripts de VapourSynth + RIFE si el usuario tiene GPU compatible.
+- [ ] Añadir soporte avanzado de reproducción:
+  - [ ] Selector de pistas de audio (doblaje español, VOSE, original) y subtítulos (ASS/SRT).
+  - [ ] Integración con **AniSkip API** para botón de "Saltar Intro / Outro".
+  - [ ] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
+- [ ] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
+
+---
+
+## Fase 4: Experiencia Móvil (Android / iOS)
+Objetivo: Fluidez táctil y delegación limpia a reproductores externos de alto rendimiento.
+
+- [ ] Adaptar el diseño de la UI a navegación móvil (barra inferior, gestos táctiles, modo vertical/horizontal).
+- [ ] Integrar reproductor nativo ligero como opción por defecto en móvil.
+- [ ] Implementar lanzador de **reproductor externo** (Intents en Android / URL Schemes en iOS) pasando URL del stream, subtítulos y título del capítulo hacia **SVPlayer**, **MPV-Android**, VLC o MX Player.
+- [ ] Implementar captura de retorno desde reproductor externo (actualización automática o diálogo rápido en 1 toque para sincronizar el capítulo visto).
+
+---
+
+## Fase 5: Pulido, Rendimiento y Lanzamiento v1.0
+Objetivo: Preparar Kiseki Anime para el público general.
+
+- [ ] Sistema de temas (Modo Oscuro OLED por defecto + colores de acento personalizables).
+- [ ] Exportación e importación de copias de seguridad (ajustes, historial local y lista de repos de extensiones).
+- [ ] Optimización de consumo de RAM y tiempos de arranque en frío.
+- [ ] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`).
+- [ ] Revisión final de documentación, guía de optimización visual (Anime4K / Magpie / Lossless Scaling / SVPlayer) y publicación de la release `v1.0.0`.
+
+## EXTRAS A FUTURO:
+- Añadir Discord Rich Presence
