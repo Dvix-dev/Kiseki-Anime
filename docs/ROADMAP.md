@@ -1,6 +1,6 @@
 # Roadmap — Kiseki Anime
 
-> **Estado actual:** Fase 1 — Tracking, Catálogo y Sincronización Total.
+> **Estado actual:** Fase 1 completada · Fase 2 — Sistema Agnóstico de Extensiones.
 > **Leyenda:** `[ ]` Pendiente · `[~]` En progreso · `[x]` Completado
 
 ---
@@ -19,7 +19,7 @@ Objetivo: Dejar el repositorio blindado, testeable y listo para escalar en PC y 
 ## Fase 1: Tracking, Catálogo y Sincronización Total
 Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 
-- [~] Implementar autenticación OAuth2 con **AniList** (API principal por velocidad y flexibilidad).
+- [x] Implementar autenticación OAuth2 con **AniList** (API principal por velocidad y flexibilidad).
   - [x] Flujo Authorization Code + PKCE con callback en loopback y token guardado en SQLite.
   - [x] Cliente GraphQL del backend con `Viewer` y renovación automática de la sesión.
 - [x] Implementar soporte secundario de sincronización con **MyAnimeList (MAL)**.
@@ -32,16 +32,16 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [x] Envío del progreso local a AniList con `SaveMediaListEntry` y traducción de estados.
   - [x] Sincronización inversa: importar la biblioteca de AniList respetando los cambios locales pendientes.
   - [x] Conciliar puntuación y timestamp de AniList con el progreso local: gana la copia modificada más recientemente, la remota aporta la nota (`score`) y su `updatedAt` se guarda para futuras comparaciones.
-- [~] Implementar modo offline con cola de sincronización automática al recuperar conexión.
+- [x] Implementar modo offline con cola de sincronización automática al recuperar conexión.
   - [x] Cola persistente en SQLite con deduplicación por anime, reintentos y último error.
   - [x] Reintento automático al arrancar, cada cinco minutos y al recuperar conexión.
-- [~] Construir vistas principales de UI:
+- [x] Construir vistas principales de UI:
   - [x] Home: "Seguir viendo" con el progreso local e importación de la biblioteca de AniList.
   - [x] Home: sección "En emisión" con el catálogo público de AniList, ordenado por popularidad.
   - [x] Home: biblioteca personal con filtros por estado.
   - [x] Buscador global con filtros (género, año, formato, estado).
   - [x] Ficha de detalle del anime (sinopsis, lista de episodios, progreso).
-- [ ] Tests de integración con mocks de las APIs de AniList y MAL.
+- [x] Tests de integración con mocks de las APIs de AniList y MAL.
 
 ---
 

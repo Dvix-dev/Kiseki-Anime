@@ -31,7 +31,7 @@ interface MalUserPayload {
 
 /**
  * Cliente mínimo de la API v2 de MyAnimeList.
- * El flujo OAuth2 y la cola offline se implementan en la Fase 1.
+ * El flujo OAuth2 y la cola offline viven en el backend de Rust.
  */
 export class MalService {
   private readonly baseUrl: string;

@@ -51,7 +51,7 @@ interface AniListViewerPayload {
 
 /**
  * Cliente mínimo de la API GraphQL de AniList.
- * La autenticación OAuth2 completa se implementa en la Fase 1.
+ * El OAuth2 y la sincronización viven en el backend de Rust.
  */
 export class AniListService {
   private readonly endpoint: string;

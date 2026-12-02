@@ -12,7 +12,7 @@ describe("configuración base", () => {
   it("expone los metadatos de la aplicación", () => {
     expect(APP_METADATA.name).toBe("Kiseki Anime");
     expect(APP_METADATA.version).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(APP_METADATA.phase).toContain("Fase 1");
+    expect(APP_METADATA.phase).toContain("Fase 2");
   });
 
   it("describe las tres capas de la arquitectura", () => {
