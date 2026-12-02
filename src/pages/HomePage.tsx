@@ -20,7 +20,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-2">
+      <section id="inicio" className="space-y-2">
         <h1 className="text-3xl font-semibold text-white">Bienvenido a Kiseki Anime</h1>
         <p className="max-w-2xl text-sm text-slate-400">
           Cliente de código abierto, ultraligero y multiplataforma para disfrutar del anime en 4K
@@ -44,7 +44,9 @@ export function HomePage() {
 
       <ContinueWatching />
 
-      <PersonalLibrary onSelect={setSelectedAnime} />
+      <div id="biblioteca">
+        <PersonalLibrary onSelect={setSelectedAnime} />
+      </div>
 
       <AiringNow onSelect={setSelectedAnime} />
 
@@ -52,13 +54,17 @@ export function HomePage() {
 
       <PlaybackProfileCard />
 
-      <ThemeCard />
+      <div id="ajustes">
+        <ThemeCard />
+      </div>
 
       <ExternalPlayerCard />
 
       <BackupCard />
 
-      <ExtensionsCard />
+      <div id="extensiones">
+        <ExtensionsCard />
+      </div>
 
       {TRACKING_PROVIDERS.map((provider) => (
         <TrackingCard key={provider.id} provider={provider} />
