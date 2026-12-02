@@ -2,7 +2,8 @@
 //!
 //! El núcleo de Kiseki no aloja ni incluye contenido: solo conoce manifiestos y
 //! delega la resolución de fuentes en plugins que el usuario gestiona por su
-//! cuenta. El cargador dinámico se implementa en la Fase 2 del roadmap.
+//! cuenta. Este módulo define el contrato que debe cumplir toda extensión; el
+//! cargador dinámico y el gestor de la UI llegan en la Fase 2 del roadmap.
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -22,6 +23,9 @@ pub enum ExtensionError {
     /// El nombre está vacío.
     #[error("la extensión no tiene nombre")]
     MissingName,
+    /// La extensión no pudo completar la operación solicitada.
+    #[error("la extensión falló: {0}")]
+    Failed(String),
 }
 
 /// Capacidades que una extensión puede declarar en su manifiesto.
@@ -66,6 +70,154 @@ pub const REQUIRED_CONTRACT_METHODS: [&str; 4] = [
     "get_episodes",
     "get_stream_sources",
 ];
+
+/// Consulta de búsqueda enviada a una extensión.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchQuery {
+    /// Texto libre introducido por el usuario.
+    pub query: String,
+    /// Idioma preferido (ISO 639-1).
+    pub language: String,
+}
+
+/// Referencia a un título dentro de una extensión.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnimeRequest {
+    /// ID del título tal y como lo usa la extensión.
+    pub anime_id: String,
+    /// Idioma preferido (ISO 639-1).
+    pub language: String,
+}
+
+/// Petición de fuentes de reproducción de un episodio.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamRequest {
+    /// ID del título tal y como lo usa la extensión.
+    pub anime_id: String,
+    /// Número de episodio (1 = primero).
+    pub episode: u32,
+    /// Idioma del audio solicitado (doblaje o VO).
+    pub audio_language: String,
+    /// Idiomas de subtítulos aceptados; vacío significa cualquiera.
+    #[serde(default)]
+    pub subtitle_languages: Vec<String>,
+}
+
+/// Resultado de búsqueda normalizado por el contrato.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SearchResultItem {
+    /// ID interno de la extensión.
+    pub id: String,
+    /// Título mostrado al usuario.
+    pub title: String,
+    /// Año de estreno, si se conoce.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub year: Option<u32>,
+    /// Portada, si la extensión la proporciona.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_url: Option<String>,
+}
+
+/// Ficha de un título resuelta por una extensión.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnimeInfo {
+    /// ID interno de la extensión.
+    pub id: String,
+    /// Título mostrado al usuario.
+    pub title: String,
+    /// Sinopsis en texto plano, si existe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synopsis: Option<String>,
+    /// Total de episodios, si se conoce.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub episode_count: Option<u32>,
+    /// Idiomas disponibles para el título.
+    #[serde(default)]
+    pub languages: Vec<String>,
+}
+
+/// Formato de un archivo de subtítulos.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SubtitleFormat {
+    /// Advanced SubStation Alpha.
+    Ass,
+    /// SubRip.
+    Srt,
+}
+
+/// Pista de subtítulos asociada a una fuente de vídeo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SubtitleTrack {
+    /// URL del archivo de subtítulos (responsabilidad de la extensión).
+    pub url: String,
+    /// Idioma de la pista (ISO 639-1).
+    pub language: String,
+    /// Formato del archivo.
+    pub format: SubtitleFormat,
+}
+
+/// Episodio listado por una extensión.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EpisodeSummary {
+    /// ID interno del episodio.
+    pub id: String,
+    /// Número de episodio (1 = primero).
+    pub number: u32,
+    /// Título del episodio, si se conoce.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Idiomas de audio disponibles.
+    #[serde(default)]
+    pub audio_languages: Vec<String>,
+    /// Subtítulos disponibles para el episodio.
+    #[serde(default)]
+    pub subtitles: Vec<SubtitleTrack>,
+}
+
+/// Fuente de reproducción resuelta por una extensión.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamSource {
+    /// URL del stream; la extensión es responsable de su origen.
+    pub url: String,
+    /// Calidad declarada (`1080p`, `4K`…).
+    pub quality: String,
+    /// Idioma del audio.
+    pub language: String,
+    /// Subtítulos asociados a esta fuente.
+    #[serde(default)]
+    pub subtitles: Vec<SubtitleTrack>,
+}
+
+/// Contrato que debe implementar toda extensión de fuentes.
+///
+/// El núcleo solo consume estas operaciones: no conoce el origen del contenido
+/// ni los detalles de cada proveedor. Las implementaciones deben ser seguras
+/// para usarse desde varios hilos.
+pub trait SourceExtension: Send + Sync {
+    /// Manifiesto declarado por la extensión.
+    fn manifest(&self) -> &ExtensionManifest;
+
+    /// Busca títulos por texto libre.
+    fn search(&self, query: &SearchQuery) -> Result<Vec<SearchResultItem>, ExtensionError>;
+
+    /// Devuelve la ficha de un título.
+    fn anime_info(&self, request: &AnimeRequest) -> Result<AnimeInfo, ExtensionError>;
+
+    /// Lista los episodios disponibles de un título.
+    fn episodes(&self, request: &AnimeRequest) -> Result<Vec<EpisodeSummary>, ExtensionError>;
+
+    /// Resuelve las fuentes de reproducción de un episodio.
+    fn stream_sources(&self, request: &StreamRequest) -> Result<Vec<StreamSource>, ExtensionError>;
+}
 
 /// Comprueba que un identificador es un slug en minúsculas separado por guiones.
 pub fn is_valid_slug(id: &str) -> bool {

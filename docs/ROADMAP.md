@@ -48,7 +48,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 ## Fase 2: Sistema Agnóstico de Extensiones (Blindaje Legal)
 Objetivo: Desacoplar al 100% el origen de los vídeos del núcleo de la app.
 
-- [ ] Diseñar la interfaz/contrato estándar para plugins de fuentes (`search`, `getAnimeInfo`, `getEpisodes`, `getStreamSources` con soporte multi-idioma/doblaje y subtítulos).
+- [x] Diseñar la interfaz/contrato estándar para plugins de fuentes (`search`, `getAnimeInfo`, `getEpisodes`, `getStreamSources` con soporte multi-idioma/doblaje y subtítulos).
 - [ ] Implementar cargador dinámico de extensiones externas (importación local o mediante URL de manifiesto).
 - [ ] Crear gestor de extensiones en la UI (instalar, activar/desactivar, actualizar y eliminar).
 - [ ] Crear un **Mock Provider** de pruebas (usando vídeos libres de derechos como *Big Buck Bunny*) para validar reproducción y tests sin dependencias externas.
