@@ -24,12 +24,18 @@ fn migrations_create_initial_schema() {
         database.table_names().expect("tablas"),
         vec![
             "anime_progress".to_string(),
+            "auth_tokens".to_string(),
             "installed_extensions".to_string(),
             "user_settings".to_string(),
         ]
     );
 
-    for table in ["user_settings", "anime_progress", "installed_extensions"] {
+    for table in [
+        "user_settings",
+        "anime_progress",
+        "installed_extensions",
+        "auth_tokens",
+    ] {
         assert!(database.table_exists(table).expect("comprobación de tabla"));
     }
 

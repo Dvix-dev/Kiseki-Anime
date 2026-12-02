@@ -25,7 +25,7 @@ export function AppShell({ children }: AppShellProps) {
             <p className="text-xs text-slate-500">Anime al siguiente nivel</p>
           </div>
         </div>
-        <span className="badge">Fase 0 · Cimientos</span>
+        <span className="badge">Fase 1 · Tracking</span>
       </header>
 
       <div className="flex flex-1">

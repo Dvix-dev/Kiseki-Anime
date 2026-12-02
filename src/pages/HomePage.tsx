@@ -1,3 +1,4 @@
+import { AniListCard } from "../components/AniListCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
 
 /** Pantalla de inicio. En fases posteriores alojará "Seguir viendo" y el catálogo. */
@@ -21,6 +22,8 @@ export function HomePage() {
           </article>
         ))}
       </section>
+
+      <AniListCard />
 
       <section className="card">
         <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">

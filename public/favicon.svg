@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Kiseki Anime">
+  <defs>
+    <radialGradient id="glow" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#a48bff" />
+      <stop offset="55%" stop-color="#6a45e6" />
+      <stop offset="100%" stop-color="#2a1670" />
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30" fill="#000000" />
+  <circle cx="32" cy="32" r="26" fill="url(#glow)" />
+  <path d="M32 9 L36.4 27.6 L55 32 L36.4 36.4 L32 55 L27.6 36.4 L9 32 L27.6 27.6 Z" fill="#ffffff" />
+</svg>

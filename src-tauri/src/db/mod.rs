@@ -13,8 +13,12 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+mod tokens;
+
+pub use tokens::StoredToken;
+
 /// Versión de esquema que la aplicación espera tras aplicar las migraciones.
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 /// Errores de la capa de persistencia.
 #[derive(Debug, Error)]
@@ -134,10 +138,16 @@ struct Migration {
     sql: &'static str,
 }
 
-const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: include_str!("migrations/001_initial_schema.sql"),
-}];
+const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: include_str!("migrations/001_initial_schema.sql"),
+    },
+    Migration {
+        version: 2,
+        sql: include_str!("migrations/002_auth_tokens.sql"),
+    },
+];
 
 /// Conexión a la base de datos local de Kiseki Anime.
 pub struct Database {

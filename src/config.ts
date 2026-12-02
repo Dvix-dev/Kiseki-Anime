@@ -2,7 +2,7 @@
 export const APP_METADATA = {
   name: "Kiseki Anime",
   version: "0.1.0",
-  phase: "Fase 0 — Cimientos y Arquitectura Base",
+  phase: "Fase 1 — Tracking, Catálogo y Sincronización Total",
   engineStatus: "El motor libmpv y la capa de sincronización se incorporan en fases posteriores.",
 } as const;
 
