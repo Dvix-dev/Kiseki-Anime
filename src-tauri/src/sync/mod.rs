@@ -31,7 +31,7 @@ pub struct SyncOutcome {
 pub struct PullOutcome {
     /// Títulos importados o actualizados.
     pub imported: usize,
-    /// Títulos omitidos por tener cambios locales pendientes.
+    /// Títulos omitidos por tener cambios locales pendientes o más recientes.
     pub skipped: usize,
 }
 
@@ -84,10 +84,12 @@ pub fn push_pending(
     })
 }
 
-/// Importa la biblioteca de AniList al progreso local.
+/// Importa la biblioteca de AniList al progreso local conciliando conflictos.
 ///
-/// Los títulos con cambios locales sin enviar se omiten para no perder datos:
-/// la próxima subida los enviará y entonces volverán a bajar ya conciliados.
+/// Cada título se resuelve por marca temporal: gana la copia modificada más
+/// recientemente. Un cambio local sin enviar (o posterior al remoto) se conserva
+/// y se encola para subirlo; si AniList es más reciente, su episodio, estado y
+/// puntuación sustituyen al progreso local.
 pub fn pull_library(
     database: &Database,
     oauth: Option<&AniListOAuth>,
@@ -100,31 +102,61 @@ pub fn pull_library(
     let mut skipped = 0;
 
     for entry in entries {
+        let existing = database.get_progress(entry.media_id)?;
+
         if database.has_pending_sync(PROVIDER_ANILIST, entry.media_id)? {
             skipped += 1;
             continue;
         }
 
-        let existing = database.get_progress(entry.media_id)?;
+        if let Some(local) = &existing {
+            let local_updated_at = database.progress_updated_at(entry.media_id)?;
+
+            if local_changed_later(local_updated_at, entry.updated_at) {
+                // El cambio local es el más reciente: se encola para enviarlo y
+                // no se sobrescribe con una copia remota más antigua.
+                database.enqueue_sync(
+                    PROVIDER_ANILIST,
+                    entry.media_id,
+                    local.episode,
+                    local.status,
+                )?;
+                skipped += 1;
+                continue;
+            }
+        }
+
         let position_seconds = match &existing {
             Some(local) if local.episode == entry.progress => local.position_seconds,
             _ => 0,
         };
 
-        database.upsert_progress(&AnimeProgress {
-            anime_id: entry.media_id,
-            title: entry.title,
-            episode: entry.progress,
-            position_seconds,
-            total_episodes: entry.total_episodes,
-            status: entry.status,
-            updated_at: String::new(),
-        })?;
+        database.upsert_progress_at(
+            &AnimeProgress {
+                anime_id: entry.media_id,
+                title: entry.title,
+                episode: entry.progress,
+                position_seconds,
+                total_episodes: entry.total_episodes,
+                status: entry.status,
+                score: entry.score,
+                updated_at: String::new(),
+            },
+            entry.updated_at,
+        )?;
 
         imported += 1;
     }
 
     Ok(PullOutcome { imported, skipped })
+}
+
+/// Indica si la copia local es posterior a la remota.
+///
+/// Sin marca remota no hay forma de comparar, así que se aplica la remota: es
+/// la fuente de verdad para la importación inicial.
+fn local_changed_later(local: Option<i64>, remote: Option<i64>) -> bool {
+    matches!((local, remote), (Some(local), Some(remote)) if local > remote)
 }
 
 /// Ejecuta una operación con token vigente y la reintenta una vez tras renovar.

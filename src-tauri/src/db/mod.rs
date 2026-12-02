@@ -20,7 +20,7 @@ pub use sync_queue::PendingSync;
 pub use tokens::StoredToken;
 
 /// Versión de esquema que la aplicación espera tras aplicar las migraciones.
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 /// Errores de la capa de persistencia.
 #[derive(Debug, Error)]
@@ -96,6 +96,9 @@ pub struct AnimeProgress {
     pub total_episodes: Option<i64>,
     /// Estado de visionado.
     pub status: MediaStatus,
+    /// Puntuación asignada por el usuario (0-100), si la hay.
+    #[serde(default)]
+    pub score: Option<i64>,
     /// Última actualización local (ISO-8601, la fija SQLite).
     #[serde(default)]
     pub updated_at: String,
@@ -111,6 +114,7 @@ impl AnimeProgress {
             position_seconds: 0,
             total_episodes: None,
             status: MediaStatus::Watching,
+            score: None,
             updated_at: String::new(),
         }
     }
@@ -152,6 +156,10 @@ const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 3,
         sql: include_str!("migrations/003_sync_queue.sql"),
+    },
+    Migration {
+        version: 4,
+        sql: include_str!("migrations/004_progress_score.sql"),
     },
 ];
 
@@ -289,18 +297,32 @@ impl Database {
 
     // ---------------------------- Progreso ---------------------------------
 
-    /// Inserta o actualiza el progreso de un anime.
+    /// Inserta o actualiza el progreso de un anime con la hora actual.
     pub fn upsert_progress(&self, progress: &AnimeProgress) -> DbResult<()> {
+        self.upsert_progress_at(progress, None)
+    }
+
+    /// Inserta o actualiza el progreso fijando la marca temporal.
+    ///
+    /// `updated_at` son segundos UNIX y permite reflejar el instante en que el
+    /// proveedor modificó la entrada; así una importación no se confunde con un
+    /// cambio local y la conciliación posterior sigue siendo correcta.
+    pub fn upsert_progress_at(
+        &self,
+        progress: &AnimeProgress,
+        updated_at: Option<i64>,
+    ) -> DbResult<()> {
         self.conn.execute(
             "INSERT INTO anime_progress \
-                (anime_id, title, episode, position_seconds, total_episodes, status, updated_at) \
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, datetime('now')) \
+                (anime_id, title, episode, position_seconds, total_episodes, status, score, updated_at) \
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, COALESCE(datetime(?8, 'unixepoch'), datetime('now'))) \
              ON CONFLICT(anime_id) DO UPDATE SET \
                 title = excluded.title, \
                 episode = excluded.episode, \
                 position_seconds = excluded.position_seconds, \
                 total_episodes = excluded.total_episodes, \
                 status = excluded.status, \
+                score = excluded.score, \
                 updated_at = excluded.updated_at",
             params![
                 progress.anime_id,
@@ -309,10 +331,27 @@ impl Database {
                 progress.position_seconds,
                 progress.total_episodes,
                 progress.status.as_str(),
+                progress.score,
+                updated_at,
             ],
         )?;
 
         Ok(())
+    }
+
+    /// Instante (segundos UNIX) de la última actualización de un anime.
+    pub fn progress_updated_at(&self, anime_id: i64) -> DbResult<Option<i64>> {
+        let seconds = self
+            .conn
+            .query_row(
+                "SELECT CAST(strftime('%s', updated_at) AS INTEGER) \
+                 FROM anime_progress WHERE anime_id = ?1",
+                [anime_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        Ok(seconds)
     }
 
     /// Recupera el progreso de un anime.
@@ -320,7 +359,7 @@ impl Database {
         let progress = self
             .conn
             .query_row(
-                "SELECT anime_id, title, episode, position_seconds, total_episodes, status, updated_at \
+                "SELECT anime_id, title, episode, position_seconds, total_episodes, status, score, updated_at \
                  FROM anime_progress WHERE anime_id = ?1",
                 [anime_id],
                 progress_from_row,
@@ -333,7 +372,7 @@ impl Database {
     /// Lista el progreso ordenado por la actualización más reciente.
     pub fn list_progress(&self) -> DbResult<Vec<AnimeProgress>> {
         let mut statement = self.conn.prepare(
-            "SELECT anime_id, title, episode, position_seconds, total_episodes, status, updated_at \
+            "SELECT anime_id, title, episode, position_seconds, total_episodes, status, score, updated_at \
              FROM anime_progress ORDER BY updated_at DESC, anime_id ASC",
         )?;
 
@@ -432,6 +471,7 @@ fn progress_from_row(row: &Row<'_>) -> rusqlite::Result<AnimeProgress> {
         position_seconds: row.get("position_seconds")?,
         total_episodes: row.get("total_episodes")?,
         status: MediaStatus::parse(&status).unwrap_or(MediaStatus::Watching),
+        score: row.get("score")?,
         updated_at: row.get("updated_at")?,
     })
 }

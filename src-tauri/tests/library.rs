@@ -137,6 +137,117 @@ fn entries_with_pending_local_changes_are_skipped() {
 }
 
 #[test]
+fn score_and_remote_timestamp_are_imported() {
+    let library = r#"{"data":{"MediaListCollection":{"lists":[{"entries":[
+        {"mediaId":21,"progress":8,"status":"CURRENT","score":85,"updatedAt":1700000000,"media":{"episodes":28,"title":{"userPreferred":"Frieren"}}}
+    ]}]}}}"#;
+
+    let (base, handle) = mock_server(vec![("200 OK", VIEWER), ("200 OK", library)]);
+
+    let database = Database::open_in_memory().expect("base de datos");
+    database.save_token(&token()).expect("token");
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+    let outcome = pull_library(&database, None, &client).expect("importación");
+
+    assert_eq!(outcome.imported, 1);
+    assert_eq!(outcome.skipped, 0);
+
+    let frieren = database
+        .get_progress(21)
+        .expect("lectura")
+        .expect("Frieren");
+    assert_eq!(frieren.score, Some(85));
+    assert_eq!(frieren.episode, 8);
+    assert_eq!(
+        database.progress_updated_at(21).expect("marca temporal"),
+        Some(1_700_000_000)
+    );
+
+    handle.join().expect("servidor");
+}
+
+#[test]
+fn newer_local_changes_are_kept_and_queued() {
+    let library = r#"{"data":{"MediaListCollection":{"lists":[{"entries":[
+        {"mediaId":21,"progress":1,"status":"CURRENT","score":70,"updatedAt":1700000000,"media":{"episodes":28,"title":{"userPreferred":"Frieren"}}}
+    ]}]}}}"#;
+
+    let (base, handle) = mock_server(vec![("200 OK", VIEWER), ("200 OK", library)]);
+
+    let database = Database::open_in_memory().expect("base de datos");
+    database.save_token(&token()).expect("token");
+
+    let mut local = AnimeProgress::new(21, "Frieren");
+    local.episode = 9;
+    local.status = MediaStatus::Paused;
+    local.score = Some(95);
+    database.upsert_progress(&local).expect("progreso local");
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+    let outcome = pull_library(&database, None, &client).expect("importación");
+
+    assert_eq!(outcome.imported, 0);
+    assert_eq!(outcome.skipped, 1);
+
+    let kept = database
+        .get_progress(21)
+        .expect("lectura")
+        .expect("Frieren");
+    assert_eq!(kept.episode, 9);
+    assert_eq!(kept.status, MediaStatus::Paused);
+    assert_eq!(kept.score, Some(95));
+
+    let pending = database.list_pending_sync(PROVIDER_ANILIST).expect("cola");
+    assert_eq!(pending.len(), 1);
+    assert_eq!(pending[0].episode, 9);
+    assert_eq!(pending[0].status, MediaStatus::Paused);
+
+    handle.join().expect("servidor");
+}
+
+#[test]
+fn remote_change_wins_over_older_local_progress() {
+    let library = r#"{"data":{"MediaListCollection":{"lists":[{"entries":[
+        {"mediaId":21,"progress":12,"status":"COMPLETED","score":60,"updatedAt":1700000000,"media":{"episodes":28,"title":{"userPreferred":"Frieren"}}}
+    ]}]}}}"#;
+
+    let (base, handle) = mock_server(vec![("200 OK", VIEWER), ("200 OK", library)]);
+
+    let database = Database::open_in_memory().expect("base de datos");
+    database.save_token(&token()).expect("token");
+
+    let mut local = AnimeProgress::new(21, "Frieren");
+    local.episode = 4;
+    local.position_seconds = 300;
+    database
+        .upsert_progress_at(&local, Some(1_600_000_000))
+        .expect("progreso local antiguo");
+
+    let client = AniListClient::with_endpoint(format!("{base}/graphql"));
+    let outcome = pull_library(&database, None, &client).expect("importación");
+
+    assert_eq!(outcome.imported, 1);
+    assert_eq!(outcome.skipped, 0);
+
+    let reconciled = database
+        .get_progress(21)
+        .expect("lectura")
+        .expect("Frieren");
+    assert_eq!(reconciled.episode, 12);
+    assert_eq!(reconciled.status, MediaStatus::Completed);
+    assert_eq!(reconciled.score, Some(60));
+    // Al cambiar de episodio la posición local ya no aplica.
+    assert_eq!(reconciled.position_seconds, 0);
+    assert_eq!(
+        database.progress_updated_at(21).expect("marca temporal"),
+        Some(1_700_000_000)
+    );
+
+    handle.join().expect("servidor");
+}
+
+#[test]
 fn unknown_status_is_ignored_and_title_falls_back() {
     let library = r#"{"data":{"MediaListCollection":{"lists":[{"entries":[
         {"mediaId":77,"progress":1,"status":"WEIRD","media":null},

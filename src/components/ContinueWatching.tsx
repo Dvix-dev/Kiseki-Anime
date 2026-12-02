@@ -18,7 +18,9 @@ const STATUS_LABELS: Record<AnimeProgress["status"], string> = {
 };
 
 function progressLabel(item: AnimeProgress): string {
-  return `Episodio ${item.episode} / ${item.totalEpisodes ?? "?"}`;
+  const progress = `Episodio ${item.episode} / ${item.totalEpisodes ?? "?"}`;
+
+  return item.score === null ? progress : `${progress} · ★ ${item.score}`;
 }
 
 /** Lista "Seguir viendo" con el progreso local e importación desde AniList. */
@@ -92,7 +94,7 @@ export function ContinueWatching() {
     try {
       const outcome = await pullAniListLibrary();
       const extra =
-        outcome.skipped > 0 ? `; ${outcome.skipped} con cambios locales pendientes` : "";
+        outcome.skipped > 0 ? `; ${outcome.skipped} conservados por cambios locales` : "";
       setMessage(`Importados ${outcome.imported} títulos${extra}.`);
       await load();
     } catch (cause) {

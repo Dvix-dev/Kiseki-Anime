@@ -18,6 +18,8 @@ export interface AnimeProgress {
   positionSeconds: number;
   totalEpisodes: number | null;
   status: MediaStatus;
+  /** Puntuación del usuario (0-100), `null` si aún no ha puntuado. */
+  score: number | null;
   /** Marca temporal ISO-8601 de la última actualización local. */
   updatedAt: string;
 }
@@ -114,6 +116,11 @@ export function isAnimeProgress(value: unknown): value is AnimeProgress {
       (typeof candidate.totalEpisodes === "number" && candidate.totalEpisodes > 0)) &&
     typeof candidate.status === "string" &&
     MEDIA_STATUSES.includes(candidate.status as MediaStatus) &&
+    (candidate.score === null ||
+      (typeof candidate.score === "number" &&
+        Number.isInteger(candidate.score) &&
+        candidate.score >= 0 &&
+        candidate.score <= 100)) &&
     typeof candidate.updatedAt === "string" &&
     !Number.isNaN(Date.parse(candidate.updatedAt))
   );
@@ -154,6 +161,7 @@ export function createAnimeProgress(
     positionSeconds: 0,
     totalEpisodes: null,
     status: "watching",
+    score: null,
     updatedAt: new Date().toISOString(),
     ...overrides,
   };

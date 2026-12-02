@@ -100,6 +100,7 @@ fn anime_progress_crud() {
     assert_eq!(stored.position_seconds, 754);
     assert_eq!(stored.total_episodes, Some(28));
     assert_eq!(stored.status, MediaStatus::Watching);
+    assert_eq!(stored.score, None);
     assert!(!stored.updated_at.is_empty());
 
     progress.episode = 4;
@@ -122,6 +123,45 @@ fn anime_progress_crud() {
     assert!(database.delete_progress(21).expect("borrado"));
     assert!(database.get_progress(21).expect("lectura").is_none());
     assert!(!database.delete_progress(21).expect("borrado repetido"));
+}
+
+#[test]
+fn progress_can_keep_a_remote_timestamp_and_score() {
+    let database = Database::open_in_memory().expect("base de datos en memoria");
+
+    let mut progress = AnimeProgress::new(21, "Frieren");
+    progress.episode = 8;
+    progress.score = Some(85);
+    database
+        .upsert_progress_at(&progress, Some(1_700_000_000))
+        .expect("alta conciliada");
+
+    let stored = database
+        .get_progress(21)
+        .expect("lectura")
+        .expect("progreso existente");
+    assert_eq!(stored.score, Some(85));
+    assert_eq!(
+        database.progress_updated_at(21).expect("marca temporal"),
+        Some(1_700_000_000)
+    );
+
+    progress.score = None;
+    database.upsert_progress(&progress).expect("actualización");
+
+    let updated = database
+        .get_progress(21)
+        .expect("lectura")
+        .expect("existente");
+    assert_eq!(updated.score, None);
+    assert!(
+        database
+            .progress_updated_at(21)
+            .expect("marca temporal")
+            .expect("actualizada")
+            > 1_700_000_000
+    );
+    assert_eq!(database.progress_updated_at(1535).expect("vacío"), None);
 }
 
 #[test]

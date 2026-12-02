@@ -17,7 +17,7 @@ pub const ANILIST_GRAPHQL_URL: &str = "https://graphql.anilist.co";
 
 const VIEWER_QUERY: &str = "query Viewer { Viewer { id name avatar { large } } }";
 
-const LIBRARY_QUERY: &str = "query Library($userId: Int) { MediaListCollection(userId: $userId, type: ANIME) { lists { entries { mediaId progress status media { episodes title { userPreferred } } } } } }";
+const LIBRARY_QUERY: &str = "query Library($userId: Int) { MediaListCollection(userId: $userId, type: ANIME) { lists { entries { mediaId progress status score updatedAt media { episodes title { userPreferred } } } } } }";
 
 const SAVE_ENTRY_MUTATION: &str = "mutation SaveEntry($mediaId: Int, $progress: Int, $status: MediaListStatus) { SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status) { id } }";
 
@@ -61,6 +61,10 @@ pub struct LibraryEntry {
     pub total_episodes: Option<i64>,
     /// Estado de visionado normalizado.
     pub status: MediaStatus,
+    /// Puntuación asignada por el usuario en el formato de su cuenta.
+    pub score: Option<i64>,
+    /// Instante (segundos UNIX) de la última modificación en AniList.
+    pub updated_at: Option<i64>,
 }
 
 /// Traduce el estado de AniList al modelo local.
@@ -172,6 +176,8 @@ impl AniListClient {
                     progress: entry.progress.max(0),
                     total_episodes,
                     status,
+                    score: entry.score.map(|score| score.clamp(0, 100)),
+                    updated_at: entry.updated_at,
                 });
             }
         }
@@ -374,6 +380,10 @@ struct MediaListEntry {
     progress: i64,
     #[serde(default)]
     status: String,
+    #[serde(default)]
+    score: Option<i64>,
+    #[serde(rename = "updatedAt", default)]
+    updated_at: Option<i64>,
     #[serde(default)]
     media: Option<MediaNode>,
 }

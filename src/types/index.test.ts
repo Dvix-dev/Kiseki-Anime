@@ -42,8 +42,17 @@ describe("sistema de tipos", () => {
       positionSeconds: 0,
       totalEpisodes: null,
       status: "watching",
+      score: null,
     });
     expect(isAnimeProgress(progress)).toBe(true);
+  });
+
+  it("acepta una puntuación de AniList dentro de rango", () => {
+    const progress = { ...createAnimeProgress(21, "Frieren"), score: 85 };
+
+    expect(isAnimeProgress(progress)).toBe(true);
+    expect(isAnimeProgress({ ...progress, score: 101 })).toBe(false);
+    expect(isAnimeProgress({ ...progress, score: 8.5 })).toBe(false);
   });
 
   it("rechaza progresos con campos inválidos", () => {

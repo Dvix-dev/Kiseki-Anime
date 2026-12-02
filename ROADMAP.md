@@ -23,10 +23,10 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [x] Flujo Authorization Code + PKCE con callback en loopback y token guardado en SQLite.
   - [x] Cliente GraphQL del backend con `Viewer` y renovación automática de la sesión.
 - [ ] Implementar soporte secundario de sincronización con **MyAnimeList (MAL)**.
-- [~] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
+- [x] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
   - [x] Envío del progreso local a AniList con `SaveMediaListEntry` y traducción de estados.
   - [x] Sincronización inversa: importar la biblioteca de AniList respetando los cambios locales pendientes.
-  - [ ] Conciliar puntuación y timestamp de AniList con el progreso local.
+  - [x] Conciliar puntuación y timestamp de AniList con el progreso local: gana la copia modificada más recientemente, la remota aporta la nota (`score`) y su `updatedAt` se guarda para futuras comparaciones.
 - [~] Implementar modo offline con cola de sincronización automática al recuperar conexión.
   - [x] Cola persistente en SQLite con deduplicación por anime, reintentos y último error.
   - [x] Reintento automático al arrancar, cada cinco minutos y al recuperar conexión.
