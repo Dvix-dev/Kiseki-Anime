@@ -1,0 +1,54 @@
+# Kiseki Anime — Reglas para agentes IA (Cursor)
+
+> **PROTOCOLO OBLIGATORIO ANTES DE ACTUAR:** lee `AGENT_GUIDELINES.md` de la raíz del
+> proyecto íntegro y obedécelo sin excepciones. Si este archivo contradice
+> `AGENT_GUIDELINES.md`, gana `AGENT_GUIDELINES.md`. Nunca actúes sin haberlo leído.
+
+## Contexto del proyecto
+
+Kiseki Anime es un cliente de anime multiplataforma de código abierto (Tauri v2 + Rust +
+React/TypeScript + TailwindCSS). Prioriza calidad visual (Anime4K 4K, interpolación a
+60fps), tracking AniList/MAL y una arquitectura 100% agnóstica de fuentes.
+
+## Reglas no negociables
+
+1. **Git:** nunca añadas `Co-authored-by` ni menciones a IA/herramientas generativas en los
+   commits. La autoría es exclusivamente del propietario de la cuenta Git local. Usa
+   Conventional Commits y commits atómicos (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`,
+   `chore:`).
+2. **Cero código sin probar:** ninguna funcionalidad se da por terminada sin tests que pasen
+   al 100% y sin linter/formateador en verde.
+3. **Documentación viva:** actualiza `ROADMAP.md` en tiempo real (incluidas subtareas nuevas)
+   y sincroniza `README.md` y `/docs` ante cualquier cambio de interfaz, arquitectura,
+   comando o configuración.
+4. **Legalidad:** prohibido incluir URLs de streaming de terceros, scrapers de sitios con
+   copyright o contenido pirata. Toda extracción de medios pasa por la interfaz abstracta de
+   extensiones externas que el usuario carga por su cuenta.
+5. **Secretos:** nunca escribas tokens o claves (AniList/MAL) en el repositorio. Usa `.env`
+   (ignorado) y mantén `.env.example` actualizado con placeholders.
+6. **Arquitectura:** mantén separadas las capas UI (`src/components`, `src/pages`), servicios
+   (`src/services`), tipos (`src/types`), reproductor (`src-tauri/src/player`), persistencia
+   (`src-tauri/src/db`) y extensiones (`src-tauri/src/extensions`). Sin dependencias pesadas
+   si el problema se resuelve de forma nativa.
+7. **Manejo de errores:** toda llamada de red, lectura de archivos o proceso del reproductor
+   debe gestionar errores con fallbacks claros; nada de `unwrap()` en rutas de runtime.
+
+## Comandos del proyecto
+
+```bash
+pnpm install          # dependencias
+pnpm tauri dev        # desarrollo (PC)
+pnpm test             # tests frontend (Vitest)
+pnpm lint             # ESLint
+pnpm format:check     # Prettier
+cargo test            # desde src-tauri: tests backend
+cargo clippy -- -D warnings
+cargo fmt --check
+```
+
+## Estilo de código
+
+- TypeScript estricto (`strict: true`), sin `any` implícitos; interfaces en `src/types`.
+- Rust idiomático, `rustfmt` + Clippy sin warnings; errores con `thiserror`, sin `panic!` en
+  producción.
+- UI en React funcional + TailwindCSS; textos de interfaz en español.
