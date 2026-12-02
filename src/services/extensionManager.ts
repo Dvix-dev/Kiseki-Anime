@@ -1,8 +1,4 @@
-import {
-  isExtensionManifest,
-  type ExtensionManifest,
-  type InstalledExtension,
-} from "../types";
+import { isExtensionManifest, type ExtensionManifest, type InstalledExtension } from "../types";
 
 export class ExtensionError extends Error {
   constructor(message: string) {

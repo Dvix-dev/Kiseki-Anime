@@ -38,11 +38,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
 };
 
 /** Capacidades que una extensión externa puede declarar. */
-export type ExtensionCapability =
-  | "search"
-  | "anime-info"
-  | "episodes"
-  | "stream-sources";
+export type ExtensionCapability = "search" | "anime-info" | "episodes" | "stream-sources";
 
 /** Manifiesto que debe exponer toda extensión externa. */
 export interface ExtensionManifest {

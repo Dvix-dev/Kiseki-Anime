@@ -29,7 +29,10 @@ export function AppShell({ children }: AppShellProps) {
       </header>
 
       <div className="flex flex-1">
-        <nav aria-label="Navegación principal" className="w-48 shrink-0 border-r border-oled-border p-4">
+        <nav
+          aria-label="Navegación principal"
+          className="w-48 shrink-0 border-r border-oled-border p-4"
+        >
           <ul className="space-y-1">
             {NAV_ITEMS.map((item) => (
               <li key={item.label}>

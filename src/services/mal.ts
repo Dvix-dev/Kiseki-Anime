@@ -55,7 +55,7 @@ export class MalService {
       throw new MalError("MyAnimeList requiere un token OAuth2 válido");
     }
 
-   let response: Response;
+    let response: Response;
 
     try {
       response = await this.fetchImpl(`${this.baseUrl}${path}`, {
