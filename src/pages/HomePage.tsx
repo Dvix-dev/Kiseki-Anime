@@ -1,4 +1,5 @@
 import { AniListCard } from "../components/AniListCard";
+import { ContinueWatching } from "../components/ContinueWatching";
 import { APP_METADATA, STACK_LAYERS } from "../config";
 
 /** Pantalla de inicio. En fases posteriores alojará "Seguir viendo" y el catálogo. */
@@ -22,6 +23,8 @@ export function HomePage() {
           </article>
         ))}
       </section>
+
+      <ContinueWatching />
 
       <AniListCard />
 

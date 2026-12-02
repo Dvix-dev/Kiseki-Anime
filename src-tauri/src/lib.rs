@@ -21,8 +21,9 @@ pub mod sync;
 pub mod tracking;
 
 use auth::{AniListOAuth, PROVIDER_ANILIST};
+use db::AnimeProgress;
 use db::Database;
-use sync::SyncOutcome;
+use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{connected_viewer, AniListClient, TrackingError, Viewer};
 
 /// Nombre visible de la aplicación.
@@ -140,6 +141,32 @@ async fn anilist_sync_progress(state: State<'_, AppState>) -> Result<SyncOutcome
     .map_err(|error| error.to_string())?
 }
 
+/// Importa la biblioteca de AniList al progreso local.
+#[tauri::command]
+async fn anilist_pull_list(state: State<'_, AppState>) -> Result<PullOutcome, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        let oauth = AniListOAuth::from_env().ok();
+
+        sync::pull_library(&database, oauth.as_ref(), &AniListClient::new())
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Devuelve el progreso guardado en local, del más reciente al más antiguo.
+#[tauri::command]
+fn list_progress(state: State<'_, AppState>) -> Result<Vec<AnimeProgress>, String> {
+    let database = lock_db(&state)?;
+    database.list_progress().map_err(|error| error.to_string())
+}
+
 /// Elimina el token de AniList del equipo.
 #[tauri::command]
 fn anilist_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
@@ -170,6 +197,8 @@ pub fn run() {
             anilist_connect,
             anilist_viewer,
             anilist_sync_progress,
+            anilist_pull_list,
+            list_progress,
             anilist_disconnect
         ])
         .run(tauri::generate_context!())

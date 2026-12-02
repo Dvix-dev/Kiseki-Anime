@@ -17,6 +17,8 @@ pub const ANILIST_GRAPHQL_URL: &str = "https://graphql.anilist.co";
 
 const VIEWER_QUERY: &str = "query Viewer { Viewer { id name avatar { large } } }";
 
+const LIBRARY_QUERY: &str = "query Library($userId: Int) { MediaListCollection(userId: $userId, type: ANIME) { lists { entries { mediaId progress status media { episodes title { userPreferred } } } } } }";
+
 const SAVE_ENTRY_MUTATION: &str = "mutation SaveEntry($mediaId: Int, $progress: Int, $status: MediaListStatus) { SaveMediaListEntry(mediaId: $mediaId, progress: $progress, status: $status) { id } }";
 
 /// Errores de la capa de sincronización.
@@ -43,6 +45,34 @@ pub enum TrackingError {
     /// La respuesta no tiene la forma esperada.
     #[error("respuesta inesperada de AniList: {0}")]
     InvalidResponse(String),
+}
+
+/// Entrada de la biblioteca del usuario ya normalizada.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LibraryEntry {
+    /// ID del anime en AniList.
+    pub media_id: i64,
+    /// Título preferido por el usuario.
+    pub title: String,
+    /// Episodios vistos según AniList.
+    pub progress: i64,
+    /// Total de episodios, si se conoce.
+    pub total_episodes: Option<i64>,
+    /// Estado de visionado normalizado.
+    pub status: MediaStatus,
+}
+
+/// Traduce el estado de AniList al modelo local.
+pub fn status_from_anilist(value: &str) -> Option<MediaStatus> {
+    match value {
+        "CURRENT" | "REPEATING" => Some(MediaStatus::Watching),
+        "COMPLETED" => Some(MediaStatus::Completed),
+        "PAUSED" => Some(MediaStatus::Paused),
+        "DROPPED" => Some(MediaStatus::Dropped),
+        "PLANNING" => Some(MediaStatus::Planning),
+        _ => None,
+    }
 }
 
 /// Cuenta autenticada en AniList.
@@ -101,6 +131,52 @@ impl AniListClient {
                 avatar_url: node.avatar.and_then(|avatar| avatar.large),
             })
             .ok_or_else(|| TrackingError::InvalidResponse("falta el campo Viewer".to_string()))
+    }
+
+    /// Descarga la lista de anime del usuario autenticado.
+    pub fn library(
+        &self,
+        access_token: &str,
+        user_id: i64,
+    ) -> Result<Vec<LibraryEntry>, TrackingError> {
+        let payload: MediaListPayload = self.query_with_variables(
+            access_token,
+            LIBRARY_QUERY,
+            serde_json::json!({ "userId": user_id }),
+        )?;
+
+        let collection = payload.collection.ok_or_else(|| {
+            TrackingError::InvalidResponse("falta el campo MediaListCollection".to_string())
+        })?;
+
+        let mut entries = Vec::new();
+
+        for group in collection.lists {
+            for entry in group.entries {
+                let Some(status) = status_from_anilist(&entry.status) else {
+                    continue;
+                };
+
+                let total_episodes = entry.media.as_ref().and_then(|media| media.episodes);
+                let title = entry
+                    .media
+                    .as_ref()
+                    .and_then(|media| media.title.as_ref())
+                    .and_then(|title| title.user_preferred.clone())
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or_else(|| format!("Anime {}", entry.media_id));
+
+                entries.push(LibraryEntry {
+                    media_id: entry.media_id,
+                    title,
+                    progress: entry.progress.max(0),
+                    total_episodes,
+                    status,
+                });
+            }
+        }
+
+        Ok(entries)
     }
 
     /// Envía el progreso de un anime a la lista del usuario.
@@ -270,6 +346,50 @@ struct GraphQlResponse<T> {
 #[derive(Debug, Deserialize)]
 struct GraphQlError {
     message: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaListPayload {
+    #[serde(rename = "MediaListCollection")]
+    collection: Option<MediaListCollection>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaListCollection {
+    #[serde(default)]
+    lists: Vec<MediaListGroup>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaListGroup {
+    #[serde(default)]
+    entries: Vec<MediaListEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaListEntry {
+    #[serde(rename = "mediaId")]
+    media_id: i64,
+    #[serde(default)]
+    progress: i64,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    media: Option<MediaNode>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaNode {
+    #[serde(default)]
+    episodes: Option<i64>,
+    #[serde(default)]
+    title: Option<MediaTitle>,
+}
+
+#[derive(Debug, Deserialize)]
+struct MediaTitle {
+    #[serde(rename = "userPreferred", default)]
+    user_preferred: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

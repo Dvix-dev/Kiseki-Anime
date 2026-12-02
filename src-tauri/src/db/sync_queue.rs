@@ -5,7 +5,7 @@
 //! contador de intentos y el último error, de modo que nada se pierde si no hay
 //! conexión.
 
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use super::{Database, DbResult, MediaStatus};
@@ -88,6 +88,20 @@ impl Database {
             .collect::<Result<Vec<_>, _>>()?;
 
         Ok(rows)
+    }
+
+    /// Indica si un anime tiene cambios locales sin enviar.
+    pub fn has_pending_sync(&self, provider: &str, media_id: i64) -> DbResult<bool> {
+        let found: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT 1 FROM sync_queue WHERE provider = ?1 AND media_id = ?2",
+                params![provider, media_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+
+        Ok(found.is_some())
     }
 
     /// Número de cambios pendientes de un proveedor.
