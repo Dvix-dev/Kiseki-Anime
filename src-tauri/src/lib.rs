@@ -22,8 +22,8 @@ pub mod tracking;
 
 use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
-use db::AnimeProgress;
-use db::Database;
+use db::{AnimeProgress, Database, InstalledExtension};
+use extensions::ManifestLoader;
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
     AniListClient, MediaDetail, MediaSummary, SearchFilters, TrackingError, Viewer,
@@ -434,6 +434,82 @@ fn mal_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
     status(&database, PROVIDER_MAL, MalOAuth::from_env().is_ok())
 }
 
+/// Lista las extensiones instaladas, activas o no.
+#[tauri::command]
+fn extensions_list(state: State<'_, AppState>) -> Result<Vec<InstalledExtension>, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .list_extensions()
+        .map_err(|error| error.to_string())
+}
+
+/// Instala o actualiza una extensión desde su manifiesto remoto.
+#[tauri::command]
+async fn extension_install_url(
+    state: State<'_, AppState>,
+    url: String,
+) -> Result<InstalledExtension, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        ManifestLoader::new()
+            .install_url(&database, &url)
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Instala o actualiza una extensión desde un manifiesto local.
+#[tauri::command]
+async fn extension_install_file(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<InstalledExtension, String> {
+    let database = Arc::clone(&state.db);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let database = database
+            .lock()
+            .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+        ManifestLoader::new()
+            .install_file(&database, &path)
+            .map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+/// Activa o desactiva una extensión instalada.
+#[tauri::command]
+fn extension_set_enabled(
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+) -> Result<bool, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .set_extension_enabled(&id, enabled)
+        .map_err(|error| error.to_string())
+}
+
+/// Elimina una extensión instalada.
+#[tauri::command]
+fn extension_remove(state: State<'_, AppState>, id: String) -> Result<bool, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .remove_extension(&id)
+        .map_err(|error| error.to_string())
+}
+
 /// Arranca la aplicación de escritorio.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -470,7 +546,12 @@ pub fn run() {
             mal_pull_list,
             mal_retry_sync,
             mal_pending_sync,
-            mal_disconnect
+            mal_disconnect,
+            extensions_list,
+            extension_install_url,
+            extension_install_file,
+            extension_set_enabled,
+            extension_remove
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar la ventana de Kiseki Anime");

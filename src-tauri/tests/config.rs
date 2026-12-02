@@ -66,6 +66,23 @@ fn manifest() -> ExtensionManifest {
 }
 
 #[test]
+fn manifest_deserializes_from_camel_case_json() {
+    let json = r#"{
+        "id": "mock-provider",
+        "name": "Mock Provider",
+        "version": "1.0.0",
+        "baseUrl": "https://example.com",
+        "languages": ["es"],
+        "capabilities": ["search"]
+    }"#;
+
+    let parsed: ExtensionManifest = serde_json::from_str(json).expect("manifiesto");
+
+    assert_eq!(parsed.base_url, "https://example.com");
+    assert_eq!(parsed.capabilities, vec![ExtensionCapability::Search]);
+}
+
+#[test]
 fn extension_contract_declares_required_methods() {
     assert_eq!(
         REQUIRED_CONTRACT_METHODS,

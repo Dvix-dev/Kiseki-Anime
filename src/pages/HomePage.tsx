@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AiringNow } from "../components/AiringNow";
 import { AnimeDetail } from "../components/AnimeDetail";
 import { ContinueWatching } from "../components/ContinueWatching";
+import { ExtensionsCard } from "../components/ExtensionsCard";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { PersonalLibrary } from "../components/PersonalLibrary";
 import { TrackingCard } from "../components/TrackingCard";
@@ -44,6 +45,8 @@ export function HomePage() {
       <AiringNow onSelect={setSelectedAnime} />
 
       <GlobalSearch onSelect={setSelectedAnime} />
+
+      <ExtensionsCard />
 
       {TRACKING_PROVIDERS.map((provider) => (
         <TrackingCard key={provider.id} provider={provider} />

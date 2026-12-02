@@ -8,6 +8,10 @@
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+mod loader;
+
+pub use loader::{ManifestLoader, MAX_MANIFEST_BYTES};
+
 /// Errores de validación de manifiestos de extensión.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ExtensionError {
@@ -44,6 +48,7 @@ pub enum ExtensionCapability {
 
 /// Manifiesto que debe exponer toda extensión externa.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ExtensionManifest {
     /// Slug único (`mi-extension`).
     pub id: String,
