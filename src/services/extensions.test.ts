@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  fetchExtensionEpisodes,
+  fetchExtensionSources,
   installExtensionFromFile,
   installExtensionFromUrl,
   listInstalledExtensions,
   removeExtension,
+  searchExtension,
   setExtensionEnabled,
 } from "./extensions";
 
@@ -22,5 +25,11 @@ describe("servicio de extensiones", () => {
     );
     await expect(setExtensionEnabled("mock-provider", false)).rejects.toThrow(/app de escritorio/);
     await expect(removeExtension("mock-provider")).rejects.toThrow(/app de escritorio/);
+  });
+
+  it("no consulta extensiones fuera de Tauri", async () => {
+    await expect(searchExtension("mock-provider", "bunny")).resolves.toEqual([]);
+    await expect(fetchExtensionEpisodes("mock-provider", "bbb")).resolves.toEqual([]);
+    await expect(fetchExtensionSources("mock-provider", "bbb", 1)).resolves.toEqual([]);
   });
 });

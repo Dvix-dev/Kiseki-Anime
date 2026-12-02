@@ -10,7 +10,7 @@ use std::time::Duration;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::db::InstalledExtension;
+use crate::db::{Database, InstalledExtension};
 
 use super::{
     validate_manifest, AnimeInfo, AnimeRequest, EpisodeSummary, ExtensionError, ExtensionManifest,
@@ -111,6 +111,26 @@ impl HttpExtension {
             ExtensionError::Failed(format!("el resultado no respeta el contrato: {error}"))
         })
     }
+}
+
+/// Reconstruye una extensión instalada y activa desde la base de datos.
+pub fn installed_extension(database: &Database, id: &str) -> Result<HttpExtension, ExtensionError> {
+    let installed = database
+        .list_extensions()
+        .map_err(|error| ExtensionError::Failed(error.to_string()))?
+        .into_iter()
+        .find(|extension| extension.id == id)
+        .ok_or_else(|| {
+            ExtensionError::Failed(format!("la extensión \"{id}\" no está instalada"))
+        })?;
+
+    if !installed.enabled {
+        return Err(ExtensionError::Failed(format!(
+            "la extensión \"{id}\" está desactivada"
+        )));
+    }
+
+    HttpExtension::from_installed(&installed)
 }
 
 impl SourceExtension for HttpExtension {

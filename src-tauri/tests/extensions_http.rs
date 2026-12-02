@@ -4,9 +4,9 @@ use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::thread;
 
-use kiseki_anime_lib::db::InstalledExtension;
+use kiseki_anime_lib::db::{Database, InstalledExtension};
 use kiseki_anime_lib::extensions::{
-    ExtensionError, HttpExtension, SearchQuery, SourceExtension, StreamRequest,
+    installed_extension, ExtensionError, HttpExtension, SearchQuery, SourceExtension, StreamRequest,
 };
 
 /// Servidor HTTP que atiende una única llamada y devuelve la petición recibida.
@@ -125,6 +125,28 @@ fn http_errors_are_surfaced() {
 
     assert!(matches!(result, Err(ExtensionError::Failed(message)) if message.contains("503")));
     handle.join().expect("servidor");
+}
+
+#[test]
+fn installed_extensions_can_be_opened_only_when_enabled() {
+    let database = Database::open_in_memory().expect("base de datos");
+    database
+        .install_extension(&installed("http://127.0.0.1:9"))
+        .expect("instalación");
+
+    let extension = installed_extension(&database, "mock-provider").expect("extensión abierta");
+    assert_eq!(extension.manifest().id, "mock-provider");
+
+    database
+        .set_extension_enabled("mock-provider", false)
+        .expect("desactivación");
+    assert!(
+        matches!(installed_extension(&database, "mock-provider"), Err(ExtensionError::Failed(message)) if message.contains("desactivada"))
+    );
+
+    assert!(
+        matches!(installed_extension(&database, "otra"), Err(ExtensionError::Failed(message)) if message.contains("no está instalada"))
+    );
 }
 
 #[test]

@@ -4,6 +4,7 @@ import { AiringNow } from "../components/AiringNow";
 import { BackupCard } from "../components/BackupCard";
 import { AnimeDetail } from "../components/AnimeDetail";
 import { ContinueWatching } from "../components/ContinueWatching";
+import { ExtensionBrowserCard } from "../components/ExtensionBrowserCard";
 import { ExternalPlayerCard } from "../components/ExternalPlayerCard";
 import { ExtensionsCard } from "../components/ExtensionsCard";
 import { GlobalSearch } from "../components/GlobalSearch";
@@ -62,8 +63,9 @@ export function HomePage() {
 
       <BackupCard />
 
-      <div id="extensiones">
+      <div id="extensiones" className="space-y-6">
         <ExtensionsCard />
+        <ExtensionBrowserCard />
       </div>
 
       {TRACKING_PROVIDERS.map((provider) => (

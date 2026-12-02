@@ -13,6 +13,38 @@ export interface InstalledExtensionInfo {
   installedAt: string;
 }
 
+/** Pista de subtítulos devuelta por una extensión. */
+export interface ExtensionSubtitleTrack {
+  url: string;
+  language: string;
+  format: "ass" | "srt";
+}
+
+/** Resultado de búsqueda de una extensión. */
+export interface ExtensionSearchItem {
+  id: string;
+  title: string;
+  year?: number;
+  coverUrl?: string;
+}
+
+/** Episodio listado por una extensión. */
+export interface ExtensionEpisode {
+  id: string;
+  number: number;
+  title?: string;
+  audioLanguages: string[];
+  subtitles: ExtensionSubtitleTrack[];
+}
+
+/** Fuente de reproducción resuelta por una extensión. */
+export interface ExtensionStreamSource {
+  url: string;
+  quality: string;
+  language: string;
+  subtitles: ExtensionSubtitleTrack[];
+}
+
 /** Lista las extensiones instaladas; fuera de Tauri no hay registro local. */
 export async function listInstalledExtensions(): Promise<InstalledExtensionInfo[]> {
   if (!isDesktopRuntime()) {
@@ -54,4 +86,51 @@ export async function removeExtension(id: string): Promise<boolean> {
   requireDesktop();
 
   return invoke<boolean>("extension_remove", { id });
+}
+
+/** Busca títulos dentro de una extensión activa. */
+export async function searchExtension(
+  extensionId: string,
+  query: string,
+  language = "es",
+): Promise<ExtensionSearchItem[]> {
+  if (!isDesktopRuntime()) {
+    return [];
+  }
+
+  return invoke<ExtensionSearchItem[]>("extension_search", { extensionId, query, language });
+}
+
+/** Lista los episodios de un título dentro de una extensión activa. */
+export async function fetchExtensionEpisodes(
+  extensionId: string,
+  animeId: string,
+  language = "es",
+): Promise<ExtensionEpisode[]> {
+  if (!isDesktopRuntime()) {
+    return [];
+  }
+
+  return invoke<ExtensionEpisode[]>("extension_episodes", { extensionId, animeId, language });
+}
+
+/** Resuelve las fuentes de reproducción de un episodio. */
+export async function fetchExtensionSources(
+  extensionId: string,
+  animeId: string,
+  episode: number,
+  audioLanguage = "es",
+  subtitleLanguages: string[] = [],
+): Promise<ExtensionStreamSource[]> {
+  if (!isDesktopRuntime()) {
+    return [];
+  }
+
+  return invoke<ExtensionStreamSource[]>("extension_stream_sources", {
+    extensionId,
+    animeId,
+    episode,
+    audioLanguage,
+    subtitleLanguages,
+  });
 }

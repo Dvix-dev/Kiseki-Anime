@@ -25,7 +25,10 @@ use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::backup::{export_backup, import_backup, BackupSummary};
 use db::{AnimeProgress, Database, InstalledExtension};
-use extensions::ManifestLoader;
+use extensions::{
+    installed_extension, AnimeRequest, EpisodeSummary, HttpExtension, ManifestLoader, SearchQuery,
+    SearchResultItem, SourceExtension, StreamRequest, StreamSource,
+};
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::QualityProfile;
@@ -72,6 +75,31 @@ pub struct AuthStatus {
     pub connected: bool,
     /// Instante de expiración del token (segundos UNIX).
     pub expires_at: Option<i64>,
+}
+
+/// Ejecuta una operación de red de una extensión instalada sin retener SQLite.
+async fn extension_call<T, F>(
+    database: Arc<Mutex<Database>>,
+    extension_id: String,
+    call: F,
+) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce(&HttpExtension) -> Result<T, extensions::ExtensionError> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(move || {
+        let extension = {
+            let database = database
+                .lock()
+                .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
+
+            installed_extension(&database, &extension_id).map_err(|error| error.to_string())?
+        };
+
+        call(&extension).map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 fn lock_db(state: &AppState) -> Result<std::sync::MutexGuard<'_, Database>, String> {
@@ -496,6 +524,55 @@ fn set_theme_preferences(
         .map_err(|error| error.to_string())
 }
 
+/// Busca títulos dentro de una extensión activa.
+#[tauri::command]
+async fn extension_search(
+    state: State<'_, AppState>,
+    extension_id: String,
+    query: String,
+    language: String,
+) -> Result<Vec<SearchResultItem>, String> {
+    extension_call(Arc::clone(&state.db), extension_id, move |extension| {
+        extension.search(&SearchQuery { query, language })
+    })
+    .await
+}
+
+/// Lista los episodios de un título dentro de una extensión activa.
+#[tauri::command]
+async fn extension_episodes(
+    state: State<'_, AppState>,
+    extension_id: String,
+    anime_id: String,
+    language: String,
+) -> Result<Vec<EpisodeSummary>, String> {
+    extension_call(Arc::clone(&state.db), extension_id, move |extension| {
+        extension.episodes(&AnimeRequest { anime_id, language })
+    })
+    .await
+}
+
+/// Resuelve las fuentes de reproducción de un episodio de una extensión.
+#[tauri::command]
+async fn extension_stream_sources(
+    state: State<'_, AppState>,
+    extension_id: String,
+    anime_id: String,
+    episode: u32,
+    audio_language: String,
+    subtitle_languages: Vec<String>,
+) -> Result<Vec<StreamSource>, String> {
+    extension_call(Arc::clone(&state.db), extension_id, move |extension| {
+        extension.stream_sources(&StreamRequest {
+            anime_id,
+            episode,
+            audio_language,
+            subtitle_languages,
+        })
+    })
+    .await
+}
+
 /// Escribe una copia de seguridad de ajustes, progreso y extensiones.
 #[tauri::command]
 fn backup_export(state: State<'_, AppState>, path: String) -> Result<BackupSummary, String> {
@@ -691,6 +768,9 @@ pub fn run() {
             external_player_launch,
             aniskip_skip_times,
             extensions_list,
+            extension_search,
+            extension_episodes,
+            extension_stream_sources,
             extension_install_url,
             extension_install_file,
             extension_set_enabled,
