@@ -25,12 +25,14 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 - [ ] Implementar soporte secundario de sincronización con **MyAnimeList (MAL)**.
 - [~] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
   - [x] Envío del progreso local a AniList con `SaveMediaListEntry` y traducción de estados.
-  - [ ] Sincronización inversa: traer la lista del usuario desde AniList (puntuación y timestamp).
+  - [x] Sincronización inversa: importar la biblioteca de AniList respetando los cambios locales pendientes.
+  - [ ] Conciliar puntuación y timestamp de AniList con el progreso local.
 - [~] Implementar modo offline con cola de sincronización automática al recuperar conexión.
   - [x] Cola persistente en SQLite con deduplicación por anime, reintentos y último error.
   - [ ] Reintento automático al recuperar conexión y sincronización periódica.
-- [ ] Construir vistas principales de UI:
-  - [ ] Home ("Seguir viendo", en emisión, biblioteca personal).
+- [~] Construir vistas principales de UI:
+  - [x] Home: "Seguir viendo" con el progreso local e importación de la biblioteca de AniList.
+  - [ ] Home: secciones "En emisión" y biblioteca personal.
   - [ ] Buscador global con filtros (género, año, formato, estado).
   - [ ] Ficha de detalle del anime (sinopsis, lista de episodios, progreso).
 - [ ] Tests de integración con mocks de las APIs de AniList y MAL.
