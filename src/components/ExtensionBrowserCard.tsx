@@ -12,6 +12,11 @@ import {
   type InstalledExtensionInfo,
 } from "../services/extensions";
 import { fetchExternalPlayerPath, launchExternalPlayer } from "../services/externalPlayer";
+import {
+  DEFAULT_LANGUAGE_PREFERENCES,
+  fetchLanguagePreferences,
+  type LanguagePreferences,
+} from "../services/languages";
 
 function describeError(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
@@ -29,6 +34,10 @@ export function ExtensionBrowserCard() {
   const [episode, setEpisode] = useState<ExtensionEpisode | null>(null);
   const [sources, setSources] = useState<ExtensionStreamSource[] | null>(null);
   const [playerPath, setPlayerPath] = useState<string | null>(null);
+  const [languages, setLanguages] = useState<LanguagePreferences>({
+    ...DEFAULT_LANGUAGE_PREFERENCES,
+    subtitles: [...DEFAULT_LANGUAGE_PREFERENCES.subtitles],
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -36,8 +45,8 @@ export function ExtensionBrowserCard() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([listInstalledExtensions(), fetchExternalPlayerPath()])
-      .then(([installed, path]) => {
+    Promise.all([listInstalledExtensions(), fetchExternalPlayerPath(), fetchLanguagePreferences()])
+      .then(([installed, path, languagePreferences]) => {
         if (!active) {
           return;
         }
@@ -46,6 +55,7 @@ export function ExtensionBrowserCard() {
         setExtensions(enabled);
         setExtensionId((current) => current || enabled[0]?.id || "");
         setPlayerPath(path);
+        setLanguages(languagePreferences);
       })
       .catch((cause: unknown) => {
         if (active) {
@@ -117,7 +127,15 @@ export function ExtensionBrowserCard() {
     setMessage(null);
 
     try {
-      setSources(await fetchExtensionSources(extensionId, selected.id, item.number));
+      setSources(
+        await fetchExtensionSources(
+          extensionId,
+          selected.id,
+          item.number,
+          languages.audio,
+          languages.subtitles,
+        ),
+      );
     } catch (cause) {
       setError(describeError(cause));
     } finally {
@@ -138,10 +156,16 @@ export function ExtensionBrowserCard() {
     setError(null);
     setMessage(null);
 
+    const subtitleUrl =
+      source.subtitles.find((track) => languages.subtitles.some((code) => code === track.language))
+        ?.url ??
+      source.subtitles[0]?.url ??
+      null;
+
     try {
       await launchExternalPlayer(playerPath, {
         url: source.url,
-        subtitleUrl: source.subtitles[0]?.url ?? null,
+        subtitleUrl,
         title: `${selected.title} · Episodio ${episode.number}`,
         startSeconds: 0,
       });

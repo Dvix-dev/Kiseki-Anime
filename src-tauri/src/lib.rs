@@ -32,7 +32,7 @@ use extensions::{
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::QualityProfile;
-use settings::ThemePreferences;
+use settings::{LanguagePreferences, ThemePreferences};
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
     AniListClient, MediaDetail, MediaSummary, SearchFilters, TrackingError, Viewer,
@@ -503,6 +503,27 @@ fn set_playback_profile(
     Ok(profile)
 }
 
+/// Preferencias de audio y subtítulos guardadas.
+#[tauri::command]
+fn language_preferences(state: State<'_, AppState>) -> Result<LanguagePreferences, String> {
+    let database = lock_db(&state)?;
+
+    LanguagePreferences::load(&database).map_err(|error| error.to_string())
+}
+
+/// Guarda los idiomas de audio y subtítulos elegidos.
+#[tauri::command]
+fn set_language_preferences(
+    state: State<'_, AppState>,
+    preferences: LanguagePreferences,
+) -> Result<LanguagePreferences, String> {
+    let database = lock_db(&state)?;
+
+    preferences
+        .save(&database)
+        .map_err(|error| error.to_string())
+}
+
 /// Tema y color de acento guardados por el usuario.
 #[tauri::command]
 fn theme_preferences(state: State<'_, AppState>) -> Result<ThemePreferences, String> {
@@ -759,6 +780,8 @@ pub fn run() {
             mal_disconnect,
             playback_profile,
             set_playback_profile,
+            language_preferences,
+            set_language_preferences,
             theme_preferences,
             set_theme_preferences,
             backup_export,

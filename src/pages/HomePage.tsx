@@ -8,6 +8,7 @@ import { ExtensionBrowserCard } from "../components/ExtensionBrowserCard";
 import { ExternalPlayerCard } from "../components/ExternalPlayerCard";
 import { ExtensionsCard } from "../components/ExtensionsCard";
 import { GlobalSearch } from "../components/GlobalSearch";
+import { LanguageCard } from "../components/LanguageCard";
 import { PersonalLibrary } from "../components/PersonalLibrary";
 import { PlaybackProfileCard } from "../components/PlaybackProfileCard";
 import { ThemeCard } from "../components/ThemeCard";
@@ -55,7 +56,8 @@ export function HomePage() {
 
       <PlaybackProfileCard />
 
-      <div id="ajustes">
+      <div id="ajustes" className="space-y-6">
+        <LanguageCard />
         <ThemeCard />
       </div>
 

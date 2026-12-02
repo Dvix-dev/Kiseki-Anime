@@ -13,6 +13,12 @@ pub const THEME_SETTING: &str = "theme";
 /// Clave de SQLite donde se guarda el color de acento.
 pub const ACCENT_SETTING: &str = "accent_color";
 
+/// Clave de SQLite donde se guarda el idioma de audio preferido.
+pub const AUDIO_LANGUAGE_SETTING: &str = "audio_language";
+
+/// Clave de SQLite donde se guardan los idiomas de subtítulos preferidos.
+pub const SUBTITLE_LANGUAGES_SETTING: &str = "subtitle_languages";
+
 /// Modo de tema disponible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -109,6 +115,148 @@ impl Default for ThemePreferences {
             theme: ThemeMode::Oled,
             accent: AccentColor::Violet,
         }
+    }
+}
+
+/// Idioma de audio preferido al resolver fuentes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum AudioLanguage {
+    /// Doblaje en español.
+    #[default]
+    Spanish,
+    /// Audio original en japonés.
+    Japanese,
+    /// Inglés.
+    English,
+}
+
+impl AudioLanguage {
+    /// Todos los idiomas, en el orden de la interfaz.
+    pub const ALL: [Self; 3] = [Self::Spanish, Self::Japanese, Self::English];
+
+    /// Código ISO 639-1 persistido.
+    pub const fn setting_value(self) -> &'static str {
+        match self {
+            Self::Spanish => "es",
+            Self::Japanese => "ja",
+            Self::English => "en",
+        }
+    }
+
+    /// Convierte el código persistido en el idioma correspondiente.
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|language| language.setting_value() == value)
+    }
+}
+
+/// Idioma de subtítulos preferido.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SubtitleLanguage {
+    /// Español.
+    Spanish,
+    /// Inglés.
+    English,
+    /// Japonés.
+    Japanese,
+}
+
+impl SubtitleLanguage {
+    /// Todos los idiomas, en el orden de la interfaz.
+    pub const ALL: [Self; 3] = [Self::Spanish, Self::English, Self::Japanese];
+
+    /// Código ISO 639-1 persistido.
+    pub const fn setting_value(self) -> &'static str {
+        match self {
+            Self::Spanish => "es",
+            Self::English => "en",
+            Self::Japanese => "ja",
+        }
+    }
+
+    /// Convierte el código persistido en el idioma correspondiente.
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|language| language.setting_value() == value)
+    }
+}
+
+/// Preferencias de audio y subtítulos.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanguagePreferences {
+    /// Idioma de audio solicitado a las extensiones.
+    pub audio: AudioLanguage,
+    /// Idiomas de subtítulos aceptados, en orden de preferencia.
+    #[serde(default)]
+    pub subtitles: Vec<SubtitleLanguage>,
+}
+
+impl Default for LanguagePreferences {
+    fn default() -> Self {
+        Self {
+            audio: AudioLanguage::Spanish,
+            subtitles: vec![SubtitleLanguage::Spanish],
+        }
+    }
+}
+
+impl LanguagePreferences {
+    /// Lee las preferencias guardadas, aplicando los valores por defecto.
+    pub fn load(database: &Database) -> DbResult<Self> {
+        let audio = database
+            .get_setting(AUDIO_LANGUAGE_SETTING)?
+            .as_deref()
+            .and_then(AudioLanguage::parse)
+            .unwrap_or_default();
+
+        let subtitles = match database.get_setting(SUBTITLE_LANGUAGES_SETTING)? {
+            None => vec![SubtitleLanguage::Spanish],
+            Some(raw) => {
+                let mut languages: Vec<SubtitleLanguage> = Vec::new();
+
+                for code in raw.split(',') {
+                    if let Some(language) = SubtitleLanguage::parse(code.trim()) {
+                        if !languages.contains(&language) {
+                            languages.push(language);
+                        }
+                    }
+                }
+
+                languages
+            }
+        };
+
+        Ok(Self { audio, subtitles })
+    }
+
+    /// Persiste las preferencias normalizadas y las devuelve.
+    pub fn save(mut self, database: &Database) -> DbResult<Self> {
+        let mut subtitles: Vec<SubtitleLanguage> = Vec::new();
+
+        for language in self.subtitles {
+            if !subtitles.contains(&language) {
+                subtitles.push(language);
+            }
+        }
+
+        self.subtitles = subtitles;
+
+        let codes = self
+            .subtitles
+            .iter()
+            .map(|language| language.setting_value())
+            .collect::<Vec<_>>()
+            .join(",");
+
+        database.set_setting(AUDIO_LANGUAGE_SETTING, self.audio.setting_value())?;
+        database.set_setting(SUBTITLE_LANGUAGES_SETTING, &codes)?;
+
+        Ok(self)
     }
 }
 

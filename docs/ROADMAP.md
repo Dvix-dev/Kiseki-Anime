@@ -71,7 +71,9 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
   - [ ] **Kiseki Ultra (4K + 60fps):** Anime4K + interpolación nativa de MPV (`interpolation=yes`, `tscale=oversample`).
   - [ ] **Experimental (IA):** Soporte opcional para scripts de VapourSynth + RIFE si el usuario tiene GPU compatible.
 - [ ] Añadir soporte avanzado de reproducción:
-  - [ ] Selector de pistas de audio (doblaje español, VOSE, original) y subtítulos (ASS/SRT).
+  - [~] Selector de pistas de audio (doblaje español, VOSE, original) y subtítulos (ASS/SRT).
+    - [x] Preferencias de audio y subtítulos en SQLite, enviadas a la extensión al resolver fuentes.
+    - [ ] Selección de la pista concreta del episodio durante la reproducción.
   - [~] Integración con **AniSkip API** para botón de "Saltar Intro / Outro".
     - [x] Cliente del backend con los tiempos de intro/outro y comando al frontend.
     - [ ] Botón «Saltar intro/outro» durante la reproducción, al conectar el motor.
