@@ -81,6 +81,8 @@ Al importar la biblioteca, cada título se concilia por fecha de modificación: 
 
 El gestor de extensiones instala manifiestos `manifest.json` desde una URL o una ruta local, los valida y los guarda en SQLite. Cada extensión declara sus idiomas y capacidades (`search`, `anime-info`, `episodes`, `stream-sources`) y resuelve el contrato por HTTP; el núcleo no incluye ninguna fuente de contenido. El formato del manifiesto y el protocolo están documentados en [docs/extensions.md](./docs/extensions.md); el backend incluye además un `MockProvider` con *Big Buck Bunny* para validar el contrato sin servicios externos.
 
+El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y expone un umbral de finalización del 85% para el auto-tracking. El botón de salto y el marcado automático se conectarán al motor de reproducción cuando se integre libmpv.
+
 ### Tests
 
 ```bash

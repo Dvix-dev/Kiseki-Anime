@@ -24,6 +24,7 @@ use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
 use db::{AnimeProgress, Database, InstalledExtension};
 use extensions::ManifestLoader;
+use player::aniskip::{AniSkipClient, SkipTime};
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
     AniListClient, MediaDetail, MediaSummary, SearchFilters, TrackingError, Viewer,
@@ -434,6 +435,21 @@ fn mal_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
     status(&database, PROVIDER_MAL, MalOAuth::from_env().is_ok())
 }
 
+/// Tramos de intro y outro de un episodio según AniSkip.
+#[tauri::command]
+async fn aniskip_skip_times(
+    mal_id: u64,
+    episode: u32,
+    episode_length: Option<u32>,
+) -> Result<Vec<SkipTime>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        AniSkipClient::new().skip_times(mal_id, episode, episode_length)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map_err(|error| error.to_string())
+}
+
 /// Lista las extensiones instaladas, activas o no.
 #[tauri::command]
 fn extensions_list(state: State<'_, AppState>) -> Result<Vec<InstalledExtension>, String> {
@@ -547,6 +563,7 @@ pub fn run() {
             mal_retry_sync,
             mal_pending_sync,
             mal_disconnect,
+            aniskip_skip_times,
             extensions_list,
             extension_install_url,
             extension_install_file,

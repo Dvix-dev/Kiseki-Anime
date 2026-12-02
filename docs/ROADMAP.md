@@ -61,6 +61,7 @@ Objetivo: Desacoplar al 100% el origen de los vídeos del núcleo de la app.
 Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pago.
 
 - [ ] Integrar **libmpv** nativamente en el backend de Rust para escritorio.
+  - [ ] Confirmar la dependencia nativa `libmpv` en el sistema antes de enlazarla (bloqueada en el equipo actual: no está instalada).
 - [ ] Implementar selector de perfiles de calidad visual en 1 clic:
   - [ ] **Estándar:** Reproducción nativa ligera.
   - [ ] **Kiseki 4K (Anime4K):** Carga automática de shaders GLSL de Anime4K (modos *Fast* y *HQ*).
@@ -68,8 +69,12 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
   - [ ] **Experimental (IA):** Soporte opcional para scripts de VapourSynth + RIFE si el usuario tiene GPU compatible.
 - [ ] Añadir soporte avanzado de reproducción:
   - [ ] Selector de pistas de audio (doblaje español, VOSE, original) y subtítulos (ASS/SRT).
-  - [ ] Integración con **AniSkip API** para botón de "Saltar Intro / Outro".
-  - [ ] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
+  - [~] Integración con **AniSkip API** para botón de "Saltar Intro / Outro".
+    - [x] Cliente del backend con los tiempos de intro/outro y comando al frontend.
+    - [ ] Botón «Saltar intro/outro» durante la reproducción, al conectar el motor.
+  - [~] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
+    - [x] Umbral de finalización (85%) y guardado del segundo exacto en SQLite.
+    - [ ] Marcar el episodio y avanzar el progreso desde el motor de reproducción.
 - [ ] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
 
 ---

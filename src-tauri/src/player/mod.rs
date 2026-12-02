@@ -1,10 +1,39 @@
 //! Motor de reproducción de Kiseki Anime (libmpv + shaders Anime4K).
 //!
 //! La integración nativa con `libmpv` se implementa en la Fase 3 del roadmap.
-//! Este módulo define ya el contrato de perfiles de calidad para que la UI y la
-//! capa de persistencia no dependan de la implementación final.
+//! Este módulo define ya el contrato de perfiles de calidad y la lógica de
+//! auto-tracking para que la UI y la persistencia no dependan de la
+//! implementación final.
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+pub mod aniskip;
+
+/// Porcentaje de reproducción a partir del cual el episodio cuenta como visto.
+pub const COMPLETION_THRESHOLD: f64 = 0.85;
+
+/// Errores del motor de reproducción y de sus servicios auxiliares.
+#[derive(Debug, Error)]
+pub enum PlayerError {
+    /// Fallo de red al contactar con un servicio del reproductor.
+    #[error("error de red del reproductor: {0}")]
+    Network(String),
+    /// La respuesta no tiene el formato esperado.
+    #[error("respuesta inválida del reproductor: {0}")]
+    InvalidResponse(String),
+    /// El servicio respondió con un estado de error.
+    #[error("el reproductor respondió con un error: {0}")]
+    Http(String),
+}
+
+/// Indica si la posición alcanzada cubre el umbral de finalización.
+///
+/// Una duración desconocida (0) nunca marca el episodio como visto.
+pub fn is_watched(position_seconds: u64, duration_seconds: u64) -> bool {
+    duration_seconds > 0
+        && position_seconds as f64 / duration_seconds as f64 >= COMPLETION_THRESHOLD
+}
 
 /// Perfil de calidad visual seleccionable por el usuario.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
