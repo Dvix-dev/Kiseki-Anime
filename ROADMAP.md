@@ -1,6 +1,6 @@
 # Roadmap — Kiseki Anime
 
-> **Estado actual:** Fase 0 — Preparación y arquitectura base.
+> **Estado actual:** Fase 1 — Tracking, Catálogo y Sincronización Total.
 > **Leyenda:** `[ ]` Pendiente · `[~]` En progreso · `[x]` Completado
 
 ---
@@ -8,11 +8,11 @@
 ## Fase 0: Cimientos y Arquitectura Base
 Objetivo: Dejar el repositorio blindado, testeable y listo para escalar en PC y móvil.
 
-- [ ] Inicializar proyecto base con **Tauri v2** (Backend en Rust + Frontend en React/TypeScript + TailwindCSS).
-- [ ] Configurar entorno de desarrollo: linter (ESLint / Clippy), formateador (Prettier / rustfmt) y `.gitignore`.
-- [ ] Configurar suite de testing automatizado (Vitest para frontend + `cargo test` para Rust).
-- [ ] Crear base de datos local **SQLite** para caché de metadatos, progreso offline y ajustes de usuario.
-- [ ] Configurar CI básico en GitHub Actions (ejecución automática de tests y compilación en cada push).
+- [x] Inicializar proyecto base con **Tauri v2** (Backend en Rust + Frontend en React/TypeScript + TailwindCSS).
+- [x] Configurar entorno de desarrollo: linter (ESLint / Clippy), formateador (Prettier / rustfmt) y `.gitignore`.
+- [x] Configurar suite de testing automatizado (Vitest para frontend + `cargo test` para Rust).
+- [x] Crear base de datos local **SQLite** para caché de metadatos, progreso offline y ajustes de usuario.
+- [x] Configurar CI básico en GitHub Actions (ejecución automática de tests y compilación en cada push).
 
 ---
 

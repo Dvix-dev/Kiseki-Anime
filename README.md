@@ -59,8 +59,9 @@ Para lograr 60fps reales y escalado avanzado en teléfono, activa la opción **"
 
 ### Prerrequisitos
 
-* [Node.js](https://nodejs.org/) (v20+) y `pnpm` (o `npm`)
-* [Rust](https://www.rust-lang.org/) (v1.77+)
+* [Node.js](https://nodejs.org/) (v22 recomendado; mínimo v20)
+* [`pnpm`](https://pnpm.io/) 10+ como gestor de paquetes
+* [Rust](https://www.rust-lang.org/) (v1.77+) con los componentes `rustfmt` y `clippy` (`rustup component add rustfmt clippy`)
 * Dependencias del sistema para [Tauri v2](https://v2.tauri.app/start/prerequisites/)
 * `libmpv` instalado en tu sistema (para compilar el reproductor de escritorio)
 
@@ -79,16 +80,51 @@ pnpm install
 
 # 4. Ejecutar en modo desarrollo (PC)
 pnpm tauri dev
+
+# 5. Compilar el bundle de producción
+pnpm tauri build
 ```
 
 ### Tests
 
 ```bash
-# Tests del frontend
+# Tests del frontend (Vitest)
 pnpm test
 
 # Tests del backend en Rust
 cd src-tauri && cargo test
+```
+
+### Lint y formato
+
+```bash
+# Frontend: ESLint + Prettier
+pnpm lint
+pnpm format:check
+
+# Backend: Clippy + rustfmt (desde src-tauri)
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+```
+
+La integración continua (`.github/workflows/ci.yml`) ejecuta formato, lint y tests de frontend y backend en cada `push` a `main` y en cada `pull_request`.
+
+---
+
+## 🧱 Estructura del Proyecto
+
+```text
+.
+├── src/                      # Frontend React + TypeScript
+│   ├── components/           # UI reutilizable
+│   ├── pages/                # Vistas de la aplicación
+│   ├── services/             # Tracking AniList/MAL y gestor de extensiones
+│   └── types/                # Contratos estrictos de TypeScript
+└── src-tauri/                # Backend Rust (Tauri v2)
+    ├── src/player/           # libmpv y shaders Anime4K
+    ├── src/db/               # Persistencia SQLite y migraciones
+    ├── src/extensions/       # Contrato de extensiones externas
+    └── tests/                # Tests de integración en Rust
 ```
 
 ---
