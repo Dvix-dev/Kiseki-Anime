@@ -87,9 +87,9 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
   - [~] Integración con **AniSkip API** para botón de "Saltar Intro / Outro".
     - [x] Cliente del backend con los tiempos de intro/outro y comando al frontend.
     - [ ] Botón «Saltar intro/outro» durante la reproducción, al conectar el motor.
-  - [~] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
+  - [x] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
     - [x] Umbral de finalización (85%) y guardado del segundo exacto en SQLite.
-    - [ ] Marcar el episodio y avanzar el progreso desde el motor de reproducción.
+    - [x] Marcar el episodio y avanzar el progreso desde el motor de reproducción: un vigilante de la sesión guarda el episodio y lo encola al llegar al 85 % cuando la reproducción trae contexto del título.
 - [~] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
   - [x] Lanzador de reproductor externo con URL, subtítulos, título y segundo de inicio, con la ruta guardada en SQLite.
   - [x] Detección de `mpv`/`mpv.net` en el sistema y selector con opción de reproductor personalizado.
