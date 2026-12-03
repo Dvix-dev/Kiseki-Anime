@@ -35,6 +35,7 @@
 - Navegación móvil con barra inferior, preferencia de orientación y gestos horizontales para cambiar de sección.
 - Gestor de extensiones (instalar, activar, actualizar y eliminar) y explorador que busca, lista episodios y abre la fuente en el reproductor externo de escritorio. `examples/mock-extension` permite probar el flujo completo.
 - Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad, preferencias de audio y subtítulos y orientación de pantalla guardados en SQLite.
+- Comprobación de actualizaciones contra las releases públicas de GitHub al arrancar, con aviso de novedades una vez por versión; ambas opciones se desactivan en Ajustes.
 - Cliente de AniSkip y umbral de finalización del 85% listos en el backend.
 
 **Pendiente**
@@ -145,6 +146,8 @@ El backend consulta la API pública de AniSkip para obtener los tramos de intro 
 El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en la pantalla de inicio y se guarda en SQLite; el motor mpv lo aplicará al reproducir.
 
 El reproductor externo se elige en Ajustes: la app detecta `mpv` y `mpv.net` en el `PATH`, en sus carpetas de instalación habituales y junto al ejecutable. También se puede elegir cualquier otro binario con el diálogo del sistema o escribir la ruta a mano. Se lanza con `--start`, `--sub-file` y `--force-media-title`; la elección se guarda en SQLite.
+
+Al arrancar, si está activada la búsqueda de actualizaciones, la app consulta la última release pública de GitHub y compara las versiones de forma numérica (`0.10.0` es mayor que `0.9.0`). Si hay una versión nueva y el aviso está activo, muestra una sola vez las notas de esa versión; al cerrarlo se guarda cuál se ha visto y no vuelve a aparecer hasta la siguiente. El aviso enlaza a la release y, al final, incluye un acceso a Ajustes que resalta la tarjeta de actualizaciones durante un segundo y medio. No descarga ni ejecuta nada por su cuenta.
 
 Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). El archivo de destino o de origen se elige con el diálogo nativo del sistema. La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList. Además, una copia automática diaria se guarda en la carpeta de datos de la app y se conservan las 7 últimas; se puede desactivar desde la tarjeta de copias.
 

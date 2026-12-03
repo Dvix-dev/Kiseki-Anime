@@ -112,6 +112,9 @@ Objetivo: Preparar Kiseki Anime para el público general.
   - [x] Copia JSON versionada con ajustes, progreso y extensiones (incluido su manifiesto), con importación fusionada y sin tokens.
   - [x] Diálogo nativo del sistema para elegir el archivo de exportación o importación (`tauri-plugin-dialog`).
   - [x] Copia automática diaria en la carpeta de datos, con retención de las 7 últimas y comprobación al arrancar y cada hora.
+- [x] Comprobación de actualizaciones al arrancar contra las releases públicas de GitHub (`Dvix-dev/Kiseki-Anime`), desactivable en Ajustes.
+  - [x] Aviso con las novedades de cada versión nueva, una sola vez por versión y desactivable por separado.
+  - [x] Enlace del aviso a Ajustes con resaltado temporal de la tarjeta de actualizaciones.
 - [ ] Optimización de consumo de RAM y tiempos de arranque en frío.
 - [~] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`).
   - [x] Instaladores de Windows `.msi` y `.exe` (NSIS) generados con Tauri 0.1.0 y comprobados en el equipo actual.
