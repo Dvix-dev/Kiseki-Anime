@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 
 import { isDesktopRuntime } from "./auth";
 import type { AnimeProgress } from "../types";
-import type { QualityProfileId } from "./player";
+import type { QualityProfileId, WindowSize } from "./player";
 
 /** Evento que avisa a la barra de que acaba de empezar una reproducción. */
 export const PLAYER_STARTED_EVENT = "kiseki:player-started";
@@ -27,6 +27,7 @@ export interface PlaybackStartRequest {
   startSeconds: number;
   profile: QualityProfileId;
   borderless: boolean;
+  windowSize: WindowSize;
   context: PlaybackContext | null;
 }
 

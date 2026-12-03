@@ -42,15 +42,14 @@
 - Motor mpv controlado por IPC: la app abre su propio canal, lee posición, duración, pausa y pistas en vivo, y ofrece una barra con pausa, salto de ±10 s, cambio de audio y subtítulos, y detener.
 - Auto-tracking: cuando vinculas la reproducción con una entrada de tu biblioteca, el segundo actual se guarda cada pocos segundos y al 85 % se marca el episodio y se encola para AniList y MyAnimeList.
 - Reanudación: al volver a abrir ese episodio, mpv arranca en el segundo guardado (con unos segundos de retroceso para recuperar el contexto).
-- Modo ventana sin bordes de mpv (`--no-border`), configurable en Ajustes → Reproducción para escalar la imagen con Lossless Scaling o Magpie.
+- Modo ventana sin bordes de mpv (`--no-border`) y tamaños de ventana de 720p a 4K (`--geometry`), configurables en Ajustes → Reproducción para escalar la imagen con Lossless Scaling o Magpie.
 - Perfiles Kiseki 4K y Ultra con shaders Anime4K v4.0.1 empaquetados (MIT): modo A *Fast* para 4K y modo A *HQ* para Ultra, más interpolación nativa a 60 fps.
 - Perfil Experimental (IA): aplica un script `.vpy` propio (RIFE u otros filtros) mediante `--vf=vapoursynth`, configurable en Ajustes → Reproducción; sin script válido usa el escalado nativo.
 
 **Pendiente**
 
-- Perfiles de escalado para Lossless Scaling / Magpie.
 - Reproductor nativo e Intents/URL Schemes en móvil, con captura de retorno.
-- Instaladores oficiales y medición de consumo de RAM y arranque en frío.
+- Medición de consumo de RAM y arranque en frío, y APK/AAB de Android firmado.
 - Guía de optimización definitiva y release `v1.0.0`.
 
 La aplicación compila y se ejecuta sin dependencias nativas de vídeo; para reproducir necesita `mpv` (o `mpv.net`) instalado, en el `PATH` o como copia portable junto al ejecutable.

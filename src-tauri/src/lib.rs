@@ -70,6 +70,12 @@ const BORDERLESS_SETTING: &str = "playback_borderless";
 /// Clave de SQLite donde se guarda el script de VapourSynth opcional.
 const VAPOURSYNTH_SETTING: &str = "vapoursynth_script";
 
+/// Clave de SQLite donde se guarda el tamaño de ventana del motor.
+const WINDOW_SIZE_SETTING: &str = "playback_window_size";
+
+/// Tamaños de ventana válidos para los escaladores externos.
+const WINDOW_SIZES: [&str; 5] = ["native", "720p", "1080p", "1440p", "2160p"];
+
 /// Versión del backend, tomada del manifiesto de Cargo.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -732,6 +738,35 @@ fn set_playback_borderless(state: State<'_, AppState>, enabled: bool) -> Result<
     Ok(enabled)
 }
 
+/// Tamaño de ventana del motor para los escaladores externos.
+#[tauri::command]
+fn playback_window_size(state: State<'_, AppState>) -> Result<String, String> {
+    let database = lock_db(&state)?;
+    let stored = database
+        .get_setting(WINDOW_SIZE_SETTING)
+        .map_err(|error| error.to_string())?;
+
+    Ok(stored
+        .filter(|size| WINDOW_SIZES.contains(&size.as_str()))
+        .unwrap_or_else(|| "native".to_string()))
+}
+
+/// Guarda el tamaño de ventana del motor.
+#[tauri::command]
+fn set_playback_window_size(state: State<'_, AppState>, size: String) -> Result<String, String> {
+    if !WINDOW_SIZES.contains(&size.as_str()) {
+        return Err(format!("Tamaño de ventana desconocido: {size}"));
+    }
+
+    let database = lock_db(&state)?;
+
+    database
+        .set_setting(WINDOW_SIZE_SETTING, &size)
+        .map_err(|error| error.to_string())?;
+
+    Ok(size)
+}
+
 /// Script de VapourSynth guardado para el perfil Experimental (IA).
 #[tauri::command]
 fn vapoursynth_script(state: State<'_, AppState>) -> Result<Option<String>, String> {
@@ -1343,6 +1378,8 @@ pub fn run() {
             set_playback_borderless,
             vapoursynth_script,
             set_vapoursynth_script,
+            playback_window_size,
+            set_playback_window_size,
             orientation_preference,
             set_orientation_preference,
             language_preferences,

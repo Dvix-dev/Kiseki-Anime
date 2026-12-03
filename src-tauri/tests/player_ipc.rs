@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use kiseki_anime_lib::player::ipc::{
     anime4k_shader_paths, apply_event, playback_args, track_property, PlaybackStart, PlaybackStatus,
 };
-use kiseki_anime_lib::player::{vapoursynth_filter, QualityProfile};
+use kiseki_anime_lib::player::{scaling_geometry, vapoursynth_filter, QualityProfile};
 
 fn request(profile: QualityProfile) -> PlaybackStart {
     PlaybackStart {
@@ -16,6 +16,7 @@ fn request(profile: QualityProfile) -> PlaybackStart {
         start_seconds: 0,
         profile,
         borderless: false,
+        window_size: "native".to_string(),
         context: None,
     }
 }
@@ -129,6 +130,26 @@ fn vapoursynth_scripts_must_be_present_and_vpy() {
     assert!(args.iter().any(|arg| arg.starts_with("--vf=vapoursynth=")));
 
     fs::remove_dir_all(&directory).ok();
+}
+
+#[test]
+fn window_size_profiles_map_to_mpv_geometry() {
+    assert!(scaling_geometry("native").is_none());
+    assert!(scaling_geometry("desconocido").is_none());
+    assert_eq!(
+        scaling_geometry("1080p").as_deref(),
+        Some("--geometry=1920x1080")
+    );
+    assert_eq!(
+        scaling_geometry("2160p").as_deref(),
+        Some("--geometry=3840x2160")
+    );
+
+    let mut sized = request(QualityProfile::Standard);
+    sized.window_size = "1440p".to_string();
+    let args = playback_args(&sized, &PathBuf::from("kiseki-test.sock"), &[], None);
+
+    assert!(args.contains(&"--geometry=2560x1440".to_string()));
 }
 
 #[test]

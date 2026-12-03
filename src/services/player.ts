@@ -53,6 +53,22 @@ export async function savePlaybackProfile(profile: QualityProfileId): Promise<Qu
   return invoke<QualityProfileId>("set_playback_profile", { profile });
 }
 
+/** Tamaños de ventana disponibles para los escaladores externos. */
+export const WINDOW_SIZES = [
+  { id: "native", label: "Nativo" },
+  { id: "720p", label: "720p · 1280 × 720" },
+  { id: "1080p", label: "1080p · 1920 × 1080" },
+  { id: "1440p", label: "1440p · 2560 × 1440" },
+  { id: "2160p", label: "4K · 3840 × 2160" },
+] as const;
+
+/** Identificador del tamaño de ventana del motor. */
+export type WindowSize = (typeof WINDOW_SIZES)[number]["id"];
+
+function isWindowSize(value: string): value is WindowSize {
+  return WINDOW_SIZES.some((size) => size.id === value);
+}
+
 /** Indica si el motor abre la ventana sin bordes. */
 export async function fetchBorderlessWindow(): Promise<boolean> {
   if (!isDesktopRuntime()) {
@@ -69,6 +85,28 @@ export async function saveBorderlessWindow(enabled: boolean): Promise<boolean> {
   }
 
   return invoke<boolean>("set_playback_borderless", { enabled });
+}
+
+/** Tamaño de ventana guardado para el motor. */
+export async function fetchWindowSize(): Promise<WindowSize> {
+  if (!isDesktopRuntime()) {
+    return "native";
+  }
+
+  const stored = await invoke<string>("playback_window_size");
+
+  return isWindowSize(stored) ? stored : "native";
+}
+
+/** Guarda el tamaño de ventana del motor. */
+export async function saveWindowSize(size: WindowSize): Promise<WindowSize> {
+  if (!isDesktopRuntime()) {
+    throw new Error("El tamaño de ventana requiere la app de escritorio");
+  }
+
+  const stored = await invoke<string>("set_playback_window_size", { size });
+
+  return isWindowSize(stored) ? stored : "native";
 }
 
 /** Script de VapourSynth guardado para el perfil Experimental (IA). */

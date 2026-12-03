@@ -18,7 +18,7 @@ import {
   fetchLanguagePreferences,
   type LanguagePreferences,
 } from "../services/languages";
-import { fetchBorderlessWindow, fetchPlaybackProfile } from "../services/player";
+import { fetchBorderlessWindow, fetchPlaybackProfile, fetchWindowSize } from "../services/player";
 import { fetchLocalProgress } from "../services/library";
 import {
   formatPlaybackTime,
@@ -219,9 +219,10 @@ export function ExtensionBrowserCard() {
 
     try {
       const trackedEntry = tracked.find((item) => String(item.animeId) === trackedAnimeId) ?? null;
-      const [profile, borderless, detail] = await Promise.all([
+      const [profile, borderless, windowSize, detail] = await Promise.all([
         fetchPlaybackProfile(),
         fetchBorderlessWindow(),
+        fetchWindowSize(),
         trackedEntry === null
           ? Promise.resolve(null)
           : fetchAnimeDetail(trackedEntry.animeId).catch(() => null),
@@ -240,6 +241,7 @@ export function ExtensionBrowserCard() {
         startSeconds,
         profile,
         borderless,
+        windowSize,
         context,
       });
 

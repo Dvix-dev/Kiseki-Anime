@@ -139,6 +139,23 @@ impl QualityProfile {
     }
 }
 
+/// Argumento `--geometry` para el tamaño de ventana de un perfil de escalado.
+///
+/// Los perfiles fijan una ventana de entrada estable para escaladores externos
+/// como Lossless Scaling o Magpie. `native` y cualquier valor desconocido no
+/// añaden restricciones.
+pub fn scaling_geometry(size: &str) -> Option<String> {
+    let dimensions = match size {
+        "720p" => "1280x720",
+        "1080p" => "1920x1080",
+        "1440p" => "2560x1440",
+        "2160p" => "3840x2160",
+        _ => return None,
+    };
+
+    Some(format!("--geometry={dimensions}"))
+}
+
 /// Argumento de `mpv` para aplicar un script de VapourSynth.
 ///
 /// Solo se acepta un archivo `.vpy` existente: el filtro `vapoursynth` de mpv

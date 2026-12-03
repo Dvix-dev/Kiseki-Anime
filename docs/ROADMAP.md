@@ -1,6 +1,6 @@
 # Roadmap — Kiseki Anime
 
-> **Estado actual:** Fase 2 completada · Fase 3 — Motor de Reproducción «Next-Level» (PC).
+> **Estado actual:** Fase 3 completada · Fase 4 — Experiencia Móvil (pendiente) · Fase 5 en curso.
 > **Leyenda:** `[ ]` Pendiente · `[~]` En progreso · `[x]` Completado
 
 ---
@@ -74,13 +74,13 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
   - [x] Binario `mpv` 0.42 verificado: decodifica sin errores una fuente pública de demostración (`--vo=null --ao=null`).
   - [x] Lanzar mpv con `--input-ipc-server`, observar `time-pos`, `duration` y `pause`, y controlarlo desde la barra de reproducción (pausa, salto de ±10 s y detener).
   - [x] Aplicar el perfil de calidad al lanzar: escaladores de alta calidad e interpolación nativa de mpv.
-- [~] Implementar selector de perfiles de calidad visual en 1 clic:
+- [x] Implementar selector de perfiles de calidad visual en 1 clic:
   - [x] Selector en la UI con el perfil guardado en SQLite y aplicado al lanzar mpv.
   - [x] **Estándar:** Reproducción nativa ligera.
   - [x] **Kiseki 4K (Anime4K):** Carga automática de shaders GLSL de Anime4K v4.0.1, modo A *Fast*, empaquetados como recursos de Tauri.
   - [x] **Kiseki Ultra (4K + 60fps):** Anime4K v4.0.1 modo A *HQ* (variantes VL) + interpolación nativa de MPV (`interpolation=yes`, `tscale=oversample`).
   - [x] **Experimental (IA):** Aplica un script `.vpy` propio (RIFE u otros) con `--vf=vapoursynth`, configurable en Ajustes y validado antes de usarlo; sin script el perfil usa el escalado nativo.
-- [ ] Añadir soporte avanzado de reproducción:
+- [x] Añadir soporte avanzado de reproducción:
   - [x] Selector de pistas de audio (doblaje español, VOSE, original) y subtítulos (ASS/SRT).
     - [x] Preferencias de audio y subtítulos en SQLite, enviadas a la extensión al resolver fuentes.
     - [x] Selección de la pista concreta durante la reproducción: la barra lee las pistas reales de mpv por IPC y cambia audio o subtítulos.
@@ -92,12 +92,12 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
     - [x] Umbral de finalización (85%) y guardado del segundo exacto en SQLite.
     - [x] Marcar el episodio y avanzar el progreso desde el motor de reproducción: un vigilante de la sesión guarda el episodio y lo encola al llegar al 85 % cuando la reproducción se ha vinculado explícitamente con una entrada de la biblioteca.
     - [x] Guardar el segundo actual cada cinco segundos, sin tocar la marca de sincronización, y reanudar el episodio vinculado desde esa posición.
-- [~] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
+- [x] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
   - [x] Lanzador de reproductor externo con URL, subtítulos, título y segundo de inicio, con la ruta guardada en SQLite.
   - [x] Detección de `mpv`/`mpv.net` en el sistema y selector con opción de reproductor personalizado.
   - [x] Botón de prueba con un vídeo de demostración público accesible, tras corregir la URL de Blender que devolvía 404.
   - [x] Modo ventana sin bordes (`--no-border`), con el ajuste guardado en SQLite y aplicado en la siguiente reproducción.
-  - [ ] Perfiles de escalado para Lossless Scaling / Magpie.
+  - [x] Perfiles de escalado: tamaños de ventana nativo, 720p, 1080p, 1440p y 4K aplicados a mpv con `--geometry`, guardados en SQLite y elegibles junto al modo sin bordes.
 
 ---
 

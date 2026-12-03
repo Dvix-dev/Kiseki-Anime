@@ -95,6 +95,7 @@ describe("sesión de reproducción", () => {
         startSeconds: 0,
         profile: "standard",
         borderless: false,
+        windowSize: "native",
         context: null,
       }),
     ).rejects.toThrow(/app de escritorio/);

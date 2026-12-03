@@ -16,7 +16,10 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::{media_arguments, mpv_options_for, vapoursynth_filter, PlayerError, QualityProfile};
+use super::{
+    media_arguments, mpv_options_for, scaling_geometry, vapoursynth_filter, PlayerError,
+    QualityProfile,
+};
 
 /// Tiempo máximo para que mpv cree su canal al arrancar.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -70,6 +73,9 @@ pub struct PlaybackStart {
     /// Abre la ventana de mpv sin decoración (Lossless Scaling, Magpie).
     #[serde(default)]
     pub borderless: bool,
+    /// Tamaño de ventana para escaladores externos: `native`, `720p`, `1080p`…
+    #[serde(default)]
+    pub window_size: String,
     /// Contexto opcional para guardar el progreso al alcanzar el 85 %.
     #[serde(default)]
     pub context: Option<PlaybackContext>,
@@ -198,6 +204,10 @@ pub fn playback_args(
 
     if request.borderless {
         args.push("--no-border".to_string());
+    }
+
+    if let Some(geometry) = scaling_geometry(&request.window_size) {
+        args.push(geometry);
     }
 
     args.extend(mpv_options_for(request.profile));

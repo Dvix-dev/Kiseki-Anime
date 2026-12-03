@@ -1,15 +1,24 @@
 import { useEffect, useState } from "react";
 
 import { isDesktopRuntime } from "../services/auth";
-import { fetchBorderlessWindow, saveBorderlessWindow } from "../services/player";
+import {
+  fetchBorderlessWindow,
+  fetchWindowSize,
+  saveBorderlessWindow,
+  saveWindowSize,
+  WINDOW_SIZES,
+  type WindowSize,
+} from "../services/player";
 
-/** Ajuste del motor: abrir mpv sin decoración de ventana. */
+/** Ajustes del motor: ventana sin decoración y tamaño para escaladores externos. */
 export function PlaybackWindowCard() {
   const desktop = isDesktopRuntime();
   const [enabled, setEnabled] = useState(false);
+  const [windowSize, setWindowSize] = useState<WindowSize>("native");
   const [loaded, setLoaded] = useState(!desktop);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingSize, setSavingSize] = useState(false);
 
   useEffect(() => {
     if (!desktop) {
@@ -18,10 +27,11 @@ export function PlaybackWindowCard() {
 
     let active = true;
 
-    fetchBorderlessWindow()
-      .then((value) => {
+    Promise.all([fetchBorderlessWindow(), fetchWindowSize()])
+      .then(([borderless, size]) => {
         if (active) {
-          setEnabled(value);
+          setEnabled(borderless);
+          setWindowSize(size);
         }
       })
       .catch(() => {
@@ -60,15 +70,36 @@ export function PlaybackWindowCard() {
     }
   };
 
+  const changeSize = async (size: WindowSize) => {
+    if (!desktop || savingSize) {
+      return;
+    }
+
+    const previous = windowSize;
+    setWindowSize(size);
+    setSavingSize(true);
+    setError(null);
+
+    try {
+      setWindowSize(await saveWindowSize(size));
+    } catch {
+      setWindowSize(previous);
+      setError("No se pudo guardar el tamaño de ventana");
+    } finally {
+      setSavingSize(false);
+    }
+  };
+
   return (
     <section aria-labelledby="playback-window-title" className="card">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 id="playback-window-title" className="card-title">
-            Ventana sin bordes
+            Ventana y escalado
           </h2>
           <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
-            Abre mpv sin barra ni marco. Útil si escalas la imagen con Lossless Scaling o Magpie.
+            Abre mpv sin barra ni marco y con un tamaño fijo. Útil si escalas la imagen con Lossless
+            Scaling o Magpie.
           </p>
         </div>
 
@@ -91,6 +122,28 @@ export function PlaybackWindowCard() {
           />
         </button>
       </div>
+
+      <label className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3">
+        <span className="min-w-0">
+          <span className="block text-[13px] text-slate-300">Tamaño de ventana</span>
+          <span className="block text-[11px] text-slate-500">
+            Resolución de entrada antes de escalar.
+          </span>
+        </span>
+
+        <select
+          className="input w-auto"
+          value={windowSize}
+          disabled={!desktop || !loaded || savingSize}
+          onChange={(event) => void changeSize(event.target.value as WindowSize)}
+        >
+          {WINDOW_SIZES.map((size) => (
+            <option key={size.id} value={size.id}>
+              {size.label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <p className="mt-3 text-[12px] text-slate-500">
         {error ?? "Se aplica al siguiente episodio que abras."}
