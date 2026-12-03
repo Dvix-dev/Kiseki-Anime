@@ -16,7 +16,7 @@
 
 ### Características Principales
 
-* **🎨 Calidad Visual "Next-Level" (PC) — en desarrollo:** El objetivo es un motor nativo basado en `libmpv` con perfiles en un clic para reescalado **4K (Anime4K)** e interpolación a **60fps** en tiempo real. Hoy la app guarda el perfil elegido, pero todavía no incluye el motor de reproducción.
+* **🎨 Calidad Visual "Next-Level" (PC) — en desarrollo:** El motor elegido es **mpv**, controlado desde la app, con perfiles en un clic para reescalado **4K (Anime4K)** e interpolación a **60fps**. Hoy la app guarda el perfil y lanza mpv como reproductor externo; el control por IPC (posición, pistas, AniSkip) llega en el siguiente hito.
 * **🔄 Sincronización Total:** Integración bidireccional con **AniList** y **MyAnimeList (MAL)**. Guarda el episodio y el segundo exacto en tu base de datos local SQLite, con soporte offline y sincronización automática al recuperar conexión.
 * **📱 Experiencia Móvil Fluida — en desarrollo:** La interfaz ya se adapta a pantallas táctiles con barra inferior; la delegación de la reproducción a **reproductores externos** (SVPlayer, MPV-Android, VLC, MX Player, mpv∞) y la captura de retorno están en el roadmap.
 * **🧩 Sistema de Extensiones Agnóstico:** El núcleo de Kiseki no aloja ni incluye contenido. Funciona mediante un contrato estándar de plugins externos que el usuario gestiona de forma independiente.
@@ -39,13 +39,32 @@
 
 **Pendiente**
 
-- Motor `libmpv`: reproducción integrada, shaders Anime4K, 4K/60fps, selección de pista por episodio, botón de saltar intro/outro y auto-tracking desde el reproductor.
+- Motor **mpv**: control por IPC (posición, pausa, salto de intro/outro y auto-tracking), perfiles con shaders Anime4K y 4K/60fps, y selección de pista por episodio.
 - Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie.
 - Reproductor nativo e Intents/URL Schemes en móvil, con captura de retorno.
 - Instaladores oficiales y medición de consumo de RAM y arranque en frío.
 - Guía de optimización definitiva y release `v1.0.0`.
 
-La aplicación compila y se ejecuta sin `libmpv`; esa dependencia solo será necesaria al integrar el motor nativo.
+La aplicación compila y se ejecuta sin dependencias nativas de vídeo; para reproducir necesita `mpv` (o `mpv.net`) instalado, en el `PATH` o como copia portable junto al ejecutable.
+
+---
+
+## 🖥️ Requisitos del sistema
+
+Kiseki Anime es ligero, pero el reescalado 4K y la interpolación a 60fps los hace la GPU. Las cifras son orientativas: el 4K se reescala desde la fuente (normalmente 1080p), así que la calidad final depende del archivo de origen y de que la GPU pueda con el perfil elegido.
+
+| Componente | Mínimo (1080p) | Recomendado (1080p) | Recomendado (4K Anime4K + 60fps) |
+| --- | --- | --- | --- |
+| CPU | 4 núcleos · i3-8100 / Ryzen 3 2200G | 6 núcleos · i5-12400 / Ryzen 5 5600 | 8 núcleos · i7-12700 / Ryzen 7 5800X |
+| GPU | Integrada con Vulkan/D3D11 · UHD 630 / Vega 8 | GTX 1650 / RX 6400 | RTX 3060 / RX 6600 XT o superior |
+| VRAM | 2 GB (compartida) | 4 GB | 8 GB |
+| RAM | 8 GB | 16 GB | 16 GB (32 GB con VapourSynth + RIFE) |
+| Almacenamiento | 250 MB para la app | 1 GB libres para caché | 2 GB libres + espacio para shaders y fuentes |
+| Sistema operativo | Windows 10 64-bit · macOS 12 · Linux glibc 2.31+ · Android 8 | Windows 11 · macOS 14 · Ubuntu 22.04+ | Igual que la columna anterior |
+| Reproductor | mpv 0.37+ o mpv.net | mpv 0.38+ | mpv 0.38+ con GPU dedicada |
+| Red | 8 Mbps por episodio 1080p | 15 Mbps | 40 Mbps (fuente 4K) |
+
+Sin `mpv` la app sigue funcionando para biblioteca, búsqueda, extensiones y tracking; solo la reproducción necesita el reproductor. Se descarta de momento enlazar `libmpv` en tiempo de compilación: obligaría a tener cabeceras y librerías nativas en cada sistema y a distribuir el binario con la app. mpv ofrece los mismos shaders y la misma interpolación con una dependencia que el usuario instala o copia una sola vez.
 
 ---
 
@@ -54,14 +73,14 @@ La aplicación compila y se ejecuta sin `libmpv`; esa dependencia solo será nec
 * **Core & Desktop/Mobile Shell:** [Tauri v2](https://v2.tauri.app/) (Rust)
 * **Frontend:** React + TypeScript + TailwindCSS
 * **Base de Datos Local:** SQLite
-* **Motor de Reproducción (PC):** `libmpv` + Shaders GLSL (Anime4K) + VapourSynth (opcional)
+* **Motor de Reproducción (PC):** `mpv` (control por IPC) + shaders GLSL (Anime4K) + VapourSynth (opcional)
 * **Tracking:** AniList GraphQL API & MyAnimeList API v2
 
 ---
 
 ## 🎯 Guía de Optimización Visual
 
-El perfil **Kiseki Ultra** combinará Anime4K con la interpolación de MPV para lograr 4K y 60fps sin software de pago cuando se integre el motor de reproducción; hoy el perfil solo se guarda. Mientras tanto, la [guía de optimización visual](./docs/optimization.md) recoge las alternativas externas recomendadas (Magpie, VapourSynth + RIFE, Lossless Scaling, SVPlayer, mpv-android).
+El perfil **Kiseki Ultra** combinará Anime4K con la interpolación de mpv para lograr 4K y 60fps sin software de pago cuando el motor esté conectado por IPC; hoy el perfil solo se guarda. Mientras tanto, la [guía de optimización visual](./docs/optimization.md) recoge las alternativas externas recomendadas (Magpie, VapourSynth + RIFE, Lossless Scaling, SVPlayer, mpv-android).
 
 ---
 
@@ -73,7 +92,7 @@ El perfil **Kiseki Ultra** combinará Anime4K con la interpolación de MPV para 
 * [`pnpm`](https://pnpm.io/) 10+ como gestor de paquetes
 * [Rust](https://www.rust-lang.org/) (v1.94+) con los componentes `rustfmt` y `clippy` (`rustup component add rustfmt clippy`)
 * Dependencias del sistema para [Tauri v2](https://v2.tauri.app/start/prerequisites/)
-* `libmpv` instalado en tu sistema (solo necesario cuando se integre el motor nativo; la compilación actual no lo enlaza)
+* [`mpv`](https://mpv.io/installation/) 0.37+ o `mpv.net` para reproducir (no hace falta para compilar; también vale una copia portable junto al ejecutable)
 
 ### Instalación rápida
 
@@ -97,6 +116,18 @@ pnpm tauri build
 
 En Windows, `pnpm tauri build` deja el instalador `.msi` y el `.exe` (NSIS) en `src-tauri/target/release/bundle/`. El workflow `Desktop Bundles` (`.github/workflows/desktop-bundles.yml`) compila MSI/NSIS, AppImage/DEB y DMG bajo demanda y al publicar un tag `v*`, y los adjunta como artefactos. Los DMG se generan sin firmar ni notarizar, así que macOS pedirá confirmación al abrirlos. El workflow `Android Bundle` instala el SDK/NDK, genera el proyecto con `tauri android init` y compila un APK universal de depuración; un APK/AAB de release firmado y la prueba en dispositivo siguen pendientes.
 
+### Dónde está el ejecutable
+
+Tras `pnpm tauri build`, o al descargar un artefacto del workflow `Desktop Bundles`:
+
+| Archivo | Ruta | Uso |
+| --- | --- | --- |
+| Ejecutable portable | `src-tauri/target/release/kiseki-anime.exe` | Abrirlo directamente, sin instalar. Ya lleva la interfaz compilada. |
+| Instalador MSI | `src-tauri/target/release/bundle/msi/Kiseki Anime_0.1.0_x64_en-US.msi` | Instalación con Windows Installer. |
+| Instalador NSIS | `src-tauri/target/release/bundle/nsis/Kiseki Anime_0.1.0_x64-setup.exe` | Instalador `.exe` habitual. |
+
+Si cambias el frontend o el backend, vuelve a ejecutar `pnpm tauri build`: los binarios no se actualizan solos. `pnpm tauri dev` no genera ningún `.exe`; abre la app desde el propio comando.
+
 Para conectar tu cuenta de AniList, rellena `ANILIST_CLIENT_ID` y `ANILIST_CLIENT_SECRET` en `.env` y registra en AniList la redirect URI exacta de `ANILIST_REDIRECT_URI` (`http://127.0.0.1:1421/auth/anilist/callback` por defecto). El token se guarda solo en la base SQLite local.
 
 El progreso se guarda primero en local y se encola en SQLite. La cola pendiente se reintenta al arrancar la app, cada cinco minutos y en cuanto la interfaz recupera la conexión, sin volver a encolar lo ya enviado. Desde la ficha de un anime puedes marcar hasta un episodio como visto; si hay una cuenta conectada, el cambio entra en la cola de sincronización.
@@ -109,11 +140,11 @@ El gestor de extensiones instala manifiestos `manifest.json` desde una URL o una
 
 Las preferencias de audio (doblaje, original o inglés) y de subtítulos se guardan en SQLite y se envían a la extensión al resolver fuentes; dentro de cada fuente se elige la primera pista que coincida con los idiomas preferidos.
 
-El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y expone un umbral de finalización del 85% para el auto-tracking. El botón de salto y el marcado automático se conectarán al motor de reproducción cuando se integre libmpv.
+El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y expone un umbral de finalización del 85% para el auto-tracking. El botón de salto y el marcado automático se conectarán al motor de reproducción cuando mpv esté controlado por IPC.
 
-El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en la pantalla de inicio y se guarda en SQLite; el motor libmpv lo aplicará al reproducir.
+El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en la pantalla de inicio y se guarda en SQLite; el motor mpv lo aplicará al reproducir.
 
-El reproductor externo se configura eligiendo su ejecutable con el diálogo del sistema o escribiendo la ruta (por ejemplo, `mpv`) y se lanza con `--start`, `--sub-file` y `--force-media-title`; la ruta también se guarda en SQLite.
+El reproductor externo se elige en Ajustes: la app detecta `mpv` y `mpv.net` en el `PATH`, en sus carpetas de instalación habituales y junto al ejecutable. También se puede elegir cualquier otro binario con el diálogo del sistema o escribir la ruta a mano. Se lanza con `--start`, `--sub-file` y `--force-media-title`; la elección se guarda en SQLite.
 
 Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). El archivo de destino o de origen se elige con el diálogo nativo del sistema. La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList. Además, una copia automática diaria se guarda en la carpeta de datos de la app y se conservan las 7 últimas; se puede desactivar desde la tarjeta de copias.
 
@@ -155,7 +186,7 @@ La integración continua (`.github/workflows/ci.yml`) ejecuta formato, lint y te
 │   ├── services/             # Tracking AniList/MAL y gestor de extensiones
 │   └── types/                # Contratos estrictos de TypeScript
 ├── src-tauri/                # Backend Rust (Tauri v2)
-│   ├── src/player/           # libmpv y shaders Anime4K
+│   ├── src/player/           # mpv, perfiles y shaders Anime4K
 │   ├── src/db/               # Persistencia SQLite y migraciones
 │   ├── src/extensions/       # Contrato de extensiones externas
 │   └── tests/                # Tests de integración en Rust

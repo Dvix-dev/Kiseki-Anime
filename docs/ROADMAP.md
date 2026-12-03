@@ -63,8 +63,11 @@ Objetivo: Desacoplar al 100% el origen de los vídeos del núcleo de la app.
 ## Fase 3: Motor de Reproducción "Next-Level" (PC)
 Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pago.
 
-- [ ] Integrar **libmpv** nativamente en el backend de Rust para escritorio.
-  - [ ] Confirmar la dependencia nativa `libmpv` en el sistema antes de enlazarla (bloqueada en el equipo actual: no está instalada).
+> **Decisión de motor:** la reproducción se hará con **mpv** como proceso controlado por IPC (`--input-ipc-server`), no enlazando `libmpv`. Así funciona en Windows, Linux y macOS sin dependencias nativas de compilación, con los mismos shaders Anime4K y la interpolación de mpv, y permite leer posición y duración para AniSkip y el auto-tracking. `libmpv` queda como alternativa futura si se necesita el vídeo dentro de la ventana.
+
+- [~] Integrar **mpv** como motor de reproducción controlado por IPC.
+  - [x] Decisión: `mpv` por IPC en lugar de enlazar `libmpv` (sin dependencias nativas de compilación).
+  - [ ] Lanzar mpv con `--input-ipc-server` y validar posición, duración y pausa.
 - [~] Implementar selector de perfiles de calidad visual en 1 clic:
   - [x] Selector en la UI con el perfil guardado en SQLite (pendiente de aplicar al motor).
   - [ ] **Estándar:** Reproducción nativa ligera.
@@ -83,6 +86,7 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
     - [ ] Marcar el episodio y avanzar el progreso desde el motor de reproducción.
 - [~] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
   - [x] Lanzador de reproductor externo con URL, subtítulos, título y segundo de inicio, con la ruta guardada en SQLite.
+  - [x] Detección de `mpv`/`mpv.net` en el sistema y selector con opción de reproductor personalizado.
   - [ ] Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie (requiere el motor de reproducción).
 
 ---
@@ -116,7 +120,7 @@ Objetivo: Preparar Kiseki Anime para el público general.
   - [~] Android: APK universal de depuración compilado en CI con el SDK/NDK y el proyecto generado por `tauri android init`.
   - [ ] APK/AAB de release firmado y prueba en un dispositivo real.
 - [ ] Revisión final de documentación, guía de optimización visual (Anime4K / Magpie / Lossless Scaling / SVPlayer) y publicación de la release `v1.0.0`.
-  - [x] README y guía de optimización con el estado real: el motor `libmpv` aún no está integrado y la app compila sin él.
+  - [x] README y guía de optimización con el estado real: el motor mpv aún no está conectado por IPC y la app compila sin él.
   - [ ] Guía definitiva de Anime4K / Magpie / Lossless Scaling / SVPlayer y release `v1.0.0`.
 
 ## EXTRAS A FUTURO:
