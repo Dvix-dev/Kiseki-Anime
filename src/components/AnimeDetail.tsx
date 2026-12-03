@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
+import { isDesktopRuntime } from "../services/auth";
 import { fetchAnimeDetail, type AnimeDetail as AnimeDetailData } from "../services/detail";
-import { fetchLocalProgress } from "../services/library";
+import { fetchLocalProgress, recordWatchedEpisode } from "../services/library";
 import { STATUS_LABELS } from "../services/libraryFilters";
 import { SEARCH_FORMATS, SEARCH_STATUSES } from "../services/search";
 import type { AnimeProgress } from "../types";
@@ -20,10 +21,14 @@ function optionLabel(
 
 /** Ficha de detalle: sinopsis, metadatos, progreso local y lista de episodios. */
 export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
+  const desktop = isDesktopRuntime();
   const [detail, setDetail] = useState<AnimeDetailData | null>(null);
   const [progress, setProgress] = useState<AnimeProgress | null>(null);
   const [loading, setLoading] = useState(true);
+  const [savingEpisode, setSavingEpisode] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -57,6 +62,28 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
       active = false;
     };
   }, [animeId]);
+
+  const markEpisode = async (episode: number) => {
+    if (detail === null) {
+      return;
+    }
+
+    setSavingEpisode(episode);
+    setActionError(null);
+    setActionMessage(null);
+
+    try {
+      const updated = await recordWatchedEpisode(animeId, detail.title, episode, detail.episodes);
+
+      setProgress(updated);
+      setActionMessage(`Marcado hasta el episodio ${updated.episode}.`);
+      window.dispatchEvent(new Event("kiseki:progress-updated"));
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setSavingEpisode(null);
+    }
+  };
 
   const meta =
     detail === null
@@ -152,29 +179,45 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
             <h4 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
               Episodios
             </h4>
+            {actionError ? <p className="text-xs text-rose-400">{actionError}</p> : null}
+            {actionMessage ? <p className="text-xs text-slate-500">{actionMessage}</p> : null}
             {detail.episodes === null ? (
               <p className="text-sm text-slate-500">
                 AniList todavía no anuncia cuántos episodios tendrá.
               </p>
             ) : (
-              <div className="grid max-h-56 grid-cols-5 gap-2 overflow-y-auto sm:grid-cols-10">
-                {Array.from({ length: detail.episodes }, (_, index) => index + 1).map((episode) => {
-                  const watched = progress !== null && episode <= progress.episode;
+              <>
+                <div className="grid max-h-56 grid-cols-5 gap-2 overflow-y-auto sm:grid-cols-10">
+                  {Array.from({ length: detail.episodes }, (_, index) => index + 1).map(
+                    (episode) => {
+                      const watched = progress !== null && episode <= progress.episode;
 
-                  return (
-                    <span
-                      key={episode}
-                      className={`rounded-lg border px-2 py-1 text-center text-xs ${
-                        watched
-                          ? "border-kiseki-500 bg-kiseki-500/20 text-white"
-                          : "border-oled-border bg-oled-raised text-slate-400"
-                      }`}
-                    >
-                      {episode}
-                    </span>
-                  );
-                })}
-              </div>
+                      return (
+                        <button
+                          key={episode}
+                          type="button"
+                          aria-label={`Marcar hasta el episodio ${episode} como visto`}
+                          title={`Marcar hasta el episodio ${episode} como visto`}
+                          disabled={!desktop || savingEpisode !== null}
+                          className={`rounded-lg border px-2 py-1 text-center text-xs disabled:opacity-40 ${
+                            watched
+                              ? "border-kiseki-500 bg-kiseki-500/20 text-white"
+                              : "border-oled-border bg-oled-raised text-slate-400"
+                          }`}
+                          onClick={() => void markEpisode(episode)}
+                        >
+                          {savingEpisode === episode ? "…" : episode}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+                <p className="text-xs text-slate-600">
+                  {desktop
+                    ? "Haz clic en un episodio para marcar hasta él como visto."
+                    : "El progreso se guarda desde la app de escritorio."}
+                </p>
+              </>
             )}
           </div>
         </div>

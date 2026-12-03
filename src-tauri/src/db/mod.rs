@@ -36,6 +36,9 @@ pub enum DbError {
     /// La lista de migraciones no es consecutiva.
     #[error("la migración {0} está fuera de orden o no es consecutiva")]
     InvalidMigration(i64),
+    /// Un valor de entrada no es válido.
+    #[error("valor no válido: {0}")]
+    InvalidInput(String),
 }
 
 /// Resultado de las operaciones de persistencia.
@@ -394,6 +397,65 @@ impl Database {
             .optional()?;
 
         Ok(progress)
+    }
+
+    /// Marca como visto hasta `episode`, conservando nota y total.
+    ///
+    /// El episodio se limita al total conocido y el estado pasa a `Completed`
+    /// al alcanzarlo. El segundo dentro del episodio vuelve a cero.
+    pub fn record_watched_episode(
+        &self,
+        anime_id: i64,
+        title: &str,
+        episode: i64,
+        total_episodes: Option<i64>,
+    ) -> DbResult<AnimeProgress> {
+        let title = title.trim();
+
+        if title.is_empty() {
+            return Err(DbError::InvalidInput(
+                "el título no puede estar vacío".to_string(),
+            ));
+        }
+
+        if episode < 0 {
+            return Err(DbError::InvalidInput(
+                "el episodio no puede ser negativo".to_string(),
+            ));
+        }
+
+        if total_episodes.is_some_and(|total| total < 0) {
+            return Err(DbError::InvalidInput(
+                "el total de episodios no puede ser negativo".to_string(),
+            ));
+        }
+
+        let existing = self.get_progress(anime_id)?;
+        let total_episodes =
+            total_episodes.or_else(|| existing.as_ref().and_then(|item| item.total_episodes));
+        let episode = match total_episodes {
+            Some(total) if total > 0 => episode.min(total),
+            _ => episode,
+        };
+        let status = match total_episodes {
+            Some(total) if total > 0 && episode >= total => MediaStatus::Completed,
+            _ => MediaStatus::Watching,
+        };
+
+        let progress = AnimeProgress {
+            anime_id,
+            title: title.to_string(),
+            episode,
+            position_seconds: 0,
+            total_episodes,
+            status,
+            score: existing.and_then(|item| item.score),
+            updated_at: String::new(),
+        };
+
+        self.upsert_progress(&progress)?;
+
+        Ok(self.get_progress(anime_id)?.unwrap_or(progress))
     }
 
     /// Lista el progreso ordenado por la actualización más reciente.

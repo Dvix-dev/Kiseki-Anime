@@ -18,6 +18,25 @@ export async function fetchLocalProgress(): Promise<AnimeProgress[]> {
   return invoke<AnimeProgress[]>("list_progress");
 }
 
+/** Marca como visto hasta un episodio y encola el cambio para los proveedores conectados. */
+export async function recordWatchedEpisode(
+  animeId: number,
+  title: string,
+  episode: number,
+  totalEpisodes: number | null,
+): Promise<AnimeProgress> {
+  if (!isDesktopRuntime()) {
+    throw new Error("Marcar episodios requiere la app de escritorio");
+  }
+
+  return invoke<AnimeProgress>("record_episode", {
+    animeId,
+    title,
+    episode,
+    totalEpisodes,
+  });
+}
+
 /** Número de cambios locales pendientes de enviar a AniList. */
 export async function fetchPendingSyncCount(): Promise<number> {
   if (!isDesktopRuntime()) {

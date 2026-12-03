@@ -355,6 +355,41 @@ fn list_progress(state: State<'_, AppState>) -> Result<Vec<AnimeProgress>, Strin
     database.list_progress().map_err(|error| error.to_string())
 }
 
+/// Marca como visto hasta un episodio y encola el cambio para los proveedores conectados.
+#[tauri::command]
+fn record_episode(
+    state: State<'_, AppState>,
+    anime_id: i64,
+    title: String,
+    episode: i64,
+    total_episodes: Option<i64>,
+) -> Result<AnimeProgress, String> {
+    let database = lock_db(&state)?;
+    let progress = database
+        .record_watched_episode(anime_id, &title, episode, total_episodes)
+        .map_err(|error| error.to_string())?;
+
+    for provider in [PROVIDER_ANILIST, PROVIDER_MAL] {
+        let connected = database
+            .get_token(provider)
+            .map_err(|error| error.to_string())?
+            .is_some();
+
+        if connected {
+            database
+                .enqueue_sync(
+                    provider,
+                    progress.anime_id,
+                    progress.episode,
+                    progress.status,
+                )
+                .map_err(|error| error.to_string())?;
+        }
+    }
+
+    Ok(progress)
+}
+
 /// Elimina el token de AniList del equipo.
 #[tauri::command]
 fn anilist_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
@@ -821,6 +856,7 @@ pub fn run() {
             anilist_pending_sync,
             anilist_pull_list,
             list_progress,
+            record_episode,
             anilist_disconnect,
             mal_auth_status,
             mal_connect,

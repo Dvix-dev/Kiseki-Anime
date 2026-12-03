@@ -41,6 +41,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [x] Home: biblioteca personal con filtros por estado.
   - [x] Buscador global con filtros (género, año, formato, estado).
   - [x] Ficha de detalle del anime (sinopsis, lista de episodios, progreso).
+  - [x] Marcado manual de episodios desde la ficha, con estado automático y cola de sincronización para los proveedores conectados.
 - [x] Tests de integración con mocks de las APIs de AniList y MAL.
 
 ---

@@ -6,6 +6,7 @@ import {
   fetchPendingSyncCount,
   pullAniListLibrary,
   pullMalLibrary,
+  recordWatchedEpisode,
   retryAniListSync,
   retryMalSync,
 } from "./library";
@@ -17,6 +18,10 @@ describe("servicio de biblioteca", () => {
 
   it("rechaza la importación fuera de la app de escritorio", async () => {
     await expect(pullAniListLibrary()).rejects.toThrow(/app de escritorio/);
+  });
+
+  it("rechaza marcar episodios fuera de la app de escritorio", async () => {
+    await expect(recordWatchedEpisode(21, "Frieren", 3, 28)).rejects.toThrow(/app de escritorio/);
   });
 
   it("no tiene cambios pendientes fuera de Tauri", async () => {

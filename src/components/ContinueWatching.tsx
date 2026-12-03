@@ -45,6 +45,14 @@ export function ContinueWatching() {
 
   useEffect(() => {
     void load();
+
+    const handleProgressUpdated = () => void load();
+
+    window.addEventListener("kiseki:progress-updated", handleProgressUpdated);
+
+    return () => {
+      window.removeEventListener("kiseki:progress-updated", handleProgressUpdated);
+    };
   }, [load]);
 
   const retryPending = useCallback(async () => {
