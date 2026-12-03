@@ -10,6 +10,7 @@ use thiserror::Error;
 
 pub mod aniskip;
 pub mod external;
+pub mod installed;
 
 /// Porcentaje de reproducción a partir del cual el episodio cuenta como visto.
 pub const COMPLETION_THRESHOLD: f64 = 0.85;

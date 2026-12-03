@@ -34,6 +34,7 @@ use extensions::{
 };
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
+use player::installed::{discover_players, search_dirs, InstalledPlayer};
 use player::QualityProfile;
 use settings::{LanguagePreferences, OrientationPreference, ThemePreferences};
 use sync::{PullOutcome, SyncOutcome};
@@ -750,6 +751,12 @@ fn set_external_player_path(
     Ok(Some(trimmed.to_string()))
 }
 
+/// Reproductores compatibles con mpv detectados en el sistema.
+#[tauri::command]
+fn detect_external_players() -> Vec<InstalledPlayer> {
+    discover_players(&search_dirs())
+}
+
 /// Abre un medio en el reproductor externo indicado.
 #[tauri::command]
 fn external_player_launch(path: String, request: ExternalPlaybackRequest) -> Result<u32, String> {
@@ -901,6 +908,7 @@ pub fn run() {
             set_automatic_backup_enabled,
             external_player_path,
             set_external_player_path,
+            detect_external_players,
             external_player_launch,
             aniskip_skip_times,
             extensions_list,

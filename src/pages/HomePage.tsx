@@ -61,9 +61,8 @@ export function HomePage() {
         <LanguageCard />
         <ThemeCard />
         <DeviceCard />
+        <ExternalPlayerCard />
       </div>
-
-      <ExternalPlayerCard />
 
       <BackupCard />
 

@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import { isDesktopRuntime } from "../services/auth";
 import {
   DEMO_VIDEO_URL,
+  detectPlayers,
   fetchExternalPlayerPath,
   launchExternalPlayer,
   saveExternalPlayerPath,
+  type InstalledPlayer,
 } from "../services/externalPlayer";
 
 function describeError(cause: unknown): string {
@@ -17,6 +19,7 @@ function describeError(cause: unknown): string {
 export function ExternalPlayerCard() {
   const desktop = isDesktopRuntime();
   const [path, setPath] = useState("");
+  const [players, setPlayers] = useState<InstalledPlayer[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -36,10 +39,33 @@ export function ExternalPlayerCard() {
         }
       });
 
+    detectPlayers()
+      .then((value) => {
+        if (active) {
+          setPlayers(value);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(describeError(cause));
+        }
+      });
+
     return () => {
       active = false;
     };
   }, []);
+
+  const refreshPlayers = async () => {
+    setError(null);
+    setMessage(null);
+
+    try {
+      setPlayers(await detectPlayers());
+    } catch (cause) {
+      setError(describeError(cause));
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -103,6 +129,49 @@ export function ExternalPlayerCard() {
         Reproductor externo
       </h2>
 
+      <div className="space-y-2">
+        <p className="text-xs uppercase tracking-widest text-slate-600">Reproductor detectado</p>
+        <div className="flex flex-wrap gap-2">
+          {players.map((player) => (
+            <button
+              key={player.path}
+              type="button"
+              aria-pressed={path === player.path}
+              disabled={!desktop || busy}
+              className={`rounded-full border px-3 py-1 text-xs font-medium disabled:opacity-40 ${
+                path === player.path
+                  ? "border-kiseki-500 bg-kiseki-500/20 text-white"
+                  : "border-oled-border text-slate-400"
+              }`}
+              onClick={() => setPath(player.path)}
+            >
+              {player.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="rounded-full border border-dashed border-oled-border px-3 py-1 text-xs text-slate-400 disabled:opacity-40"
+            disabled={!desktop || busy}
+            onClick={() => void chooseExecutable()}
+          >
+            Personalizado…
+          </button>
+          <button
+            type="button"
+            className="rounded-full border border-oled-border px-3 py-1 text-xs text-slate-500 disabled:opacity-40"
+            disabled={!desktop || busy}
+            onClick={() => void refreshPlayers()}
+          >
+            Buscar de nuevo
+          </button>
+        </div>
+        <p className="text-xs text-slate-600">
+          {players.length > 0
+            ? "Selecciona un reproductor detectado o elige otro ejecutable."
+            : "No se detectó mpv ni mpv.net. Instala uno, colócalo junto al ejecutable de la app o elige la ruta a mano."}
+        </p>
+      </div>
+
       <label className="flex flex-col gap-1 text-xs text-slate-500">
         Ruta del ejecutable
         <input
@@ -115,14 +184,6 @@ export function ExternalPlayerCard() {
       </label>
 
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
-          disabled={!desktop || busy}
-          onClick={() => void chooseExecutable()}
-        >
-          Elegir ejecutable…
-        </button>
         <button
           type="button"
           className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
@@ -146,7 +207,7 @@ export function ExternalPlayerCard() {
 
       <p className="text-xs text-slate-600">
         {desktop
-          ? "Elige el ejecutable con el diálogo del sistema o escribe su ruta. Se lanzan argumentos de mpv (--start, --sub-file, --force-media-title) y la ruta se guarda en SQLite."
+          ? "Se detecta mpv y mpv.net en el PATH, en sus carpetas de instalación y junto al ejecutable de la app. También puedes elegir cualquier otro binario o escribir su ruta: se lanzan argumentos de mpv (--start, --sub-file, --force-media-title) y la ruta se guarda en SQLite."
           : "El reproductor externo se configura desde la app de escritorio."}
       </p>
     </section>

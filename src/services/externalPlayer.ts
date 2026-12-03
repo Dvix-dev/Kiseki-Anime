@@ -6,6 +6,12 @@ import { isDesktopRuntime } from "./auth";
 export const DEMO_VIDEO_URL =
   "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4";
 
+/** Reproductor compatible con mpv detectado en el sistema. */
+export interface InstalledPlayer {
+  name: string;
+  path: string;
+}
+
 /** Petición de reproducción para un reproductor externo. */
 export interface ExternalPlaybackRequest {
   url: string;
@@ -27,6 +33,15 @@ export async function fetchExternalPlayerPath(): Promise<string | null> {
   }
 
   return invoke<string | null>("external_player_path");
+}
+
+/** Detecta mpv y mpv.net instalados; fuera de escritorio devuelve una lista vacía. */
+export async function detectPlayers(): Promise<InstalledPlayer[]> {
+  if (!isDesktopRuntime()) {
+    return [];
+  }
+
+  return invoke<InstalledPlayer[]>("detect_external_players");
 }
 
 /** Guarda o borra (con cadena vacía) la ruta del reproductor externo. */

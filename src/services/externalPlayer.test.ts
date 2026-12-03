@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEMO_VIDEO_URL,
+  detectPlayers,
   fetchExternalPlayerPath,
   launchExternalPlayer,
   saveExternalPlayerPath,
@@ -10,6 +11,10 @@ import {
 describe("reproductor externo", () => {
   it("no tiene ruta configurada fuera de Tauri", async () => {
     await expect(fetchExternalPlayerPath()).resolves.toBeNull();
+  });
+
+  it("no detecta reproductores fuera de la app de escritorio", async () => {
+    await expect(detectPlayers()).resolves.toEqual([]);
   });
 
   it("rechaza guardar y lanzar fuera de la app de escritorio", async () => {
