@@ -16,7 +16,7 @@ pub const MOCK_PROVIDER_ID: &str = "mock-provider";
 
 /// Medio libre de derechos usado por el proveedor de pruebas.
 pub const BIG_BUCK_BUNNY_URL: &str =
-    "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4";
+    "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4";
 
 const ANIME_ID: &str = "big-buck-bunny";
 

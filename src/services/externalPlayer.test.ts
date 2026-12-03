@@ -30,6 +30,7 @@ describe("reproductor externo", () => {
   });
 
   it("usa un vídeo libre de derechos como demo", () => {
-    expect(DEMO_VIDEO_URL.startsWith("https://download.blender.org/")).toBe(true);
+    expect(DEMO_VIDEO_URL.startsWith("https://")).toBe(true);
+    expect(DEMO_VIDEO_URL.endsWith(".mp4")).toBe(true);
   });
 });

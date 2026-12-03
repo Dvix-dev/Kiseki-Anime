@@ -78,7 +78,8 @@ fn stream_sources_point_to_the_free_video() {
 
     assert_eq!(sources.len(), 1);
     assert_eq!(sources[0].url, BIG_BUCK_BUNNY_URL);
-    assert!(sources[0].url.starts_with("https://download.blender.org/"));
+    assert!(sources[0].url.starts_with("https://"));
+    assert!(sources[0].url.ends_with(".mp4"));
     assert_eq!(sources[0].language, "en");
 }
 

@@ -2,9 +2,12 @@ import { invoke } from "@tauri-apps/api/core";
 
 import { isDesktopRuntime } from "./auth";
 
-/** Vídeo libre de derechos para probar el reproductor externo. */
+/**
+ * Vídeo libre de derechos para probar el reproductor externo.
+ * Servido por test-videos.co.uk (Big Buck Bunny, Blender Foundation).
+ */
 export const DEMO_VIDEO_URL =
-  "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4";
+  "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4";
 
 /** Reproductor compatible con mpv detectado en el sistema. */
 export interface InstalledPlayer {
