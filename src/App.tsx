@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { AppShell } from "./components/AppShell";
 import { HomePage } from "./pages/HomePage";
+import { applyOrientation, fetchOrientationPreference } from "./services/orientation";
 import { applyThemePreferences, fetchThemePreferences } from "./services/theme";
 
 /**
@@ -16,6 +17,22 @@ export default function App() {
       .then((preferences) => {
         if (active) {
           applyThemePreferences(preferences);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchOrientationPreference()
+      .then((preference) => {
+        if (active) {
+          void applyOrientation(preference);
         }
       })
       .catch(() => undefined);

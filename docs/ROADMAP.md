@@ -92,7 +92,8 @@ Objetivo: Fluidez táctil y delegación limpia a reproductores externos de alto 
 
 - [~] Adaptar el diseño de la UI a navegación móvil (barra inferior, gestos táctiles, modo vertical/horizontal).
   - [x] Layout responsive con barra lateral en escritorio, barra inferior en móvil y anclas a las secciones.
-  - [ ] Gestos táctiles y ajustes específicos de orientación vertical/horizontal.
+  - [x] Preferencia de orientación (automática, vertical u horizontal) guardada en SQLite y aplicada al arrancar si el webview lo permite.
+  - [ ] Gestos táctiles de navegación.
 - [ ] Integrar reproductor nativo ligero como opción por defecto en móvil.
 - [ ] Implementar lanzador de **reproductor externo** (Intents en Android / URL Schemes en iOS) pasando URL del stream, subtítulos y título del capítulo hacia **SVPlayer**, **MPV-Android**, VLC o MX Player.
 - [ ] Implementar captura de retorno desde reproductor externo (actualización automática o diálogo rápido en 1 toque para sincronizar el capítulo visto).

@@ -2,7 +2,8 @@
 
 use kiseki_anime_lib::db::Database;
 use kiseki_anime_lib::settings::{
-    AccentColor, AudioLanguage, LanguagePreferences, SubtitleLanguage, ThemeMode, ThemePreferences,
+    AccentColor, AudioLanguage, LanguagePreferences, OrientationPreference, SubtitleLanguage,
+    ThemeMode, ThemePreferences,
 };
 
 #[test]
@@ -45,6 +46,41 @@ fn unknown_stored_values_fall_back_to_defaults() {
 
     assert_eq!(preferences.theme, ThemeMode::Oled);
     assert_eq!(preferences.accent, AccentColor::Violet);
+}
+
+#[test]
+fn orientation_defaults_to_auto_and_round_trips() {
+    let database = Database::open_in_memory().expect("base de datos");
+
+    assert_eq!(
+        OrientationPreference::load(&database).expect("orientación"),
+        OrientationPreference::Auto
+    );
+
+    for preference in [
+        OrientationPreference::Landscape,
+        OrientationPreference::Portrait,
+        OrientationPreference::Auto,
+    ] {
+        assert_eq!(preference.save(&database).expect("guardado"), preference);
+        assert_eq!(
+            OrientationPreference::load(&database).expect("lectura"),
+            preference
+        );
+    }
+}
+
+#[test]
+fn unknown_orientation_falls_back_to_auto() {
+    let database = Database::open_in_memory().expect("base de datos");
+    database
+        .set_setting("orientation_preference", "diagonal")
+        .expect("valor inválido");
+
+    assert_eq!(
+        OrientationPreference::load(&database).expect("orientación"),
+        OrientationPreference::Auto
+    );
 }
 
 #[test]

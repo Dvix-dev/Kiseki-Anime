@@ -33,7 +33,7 @@
 - Biblioteca personal con filtros, buscador global, ficha de detalle y sección «En emisión».
 - Marcado manual de episodios desde la ficha: guarda el avance, pasa a completado al llegar al final y encola el cambio para los proveedores conectados.
 - Gestor de extensiones (instalar, activar, actualizar y eliminar) y explorador que busca, lista episodios y abre la fuente en el reproductor externo de escritorio. `examples/mock-extension` permite probar el flujo completo.
-- Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad y preferencias de audio y subtítulos guardados en SQLite.
+- Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad, preferencias de audio y subtítulos y orientación de pantalla guardados en SQLite.
 - Cliente de AniSkip y umbral de finalización del 85% listos en el backend.
 
 **Pendiente**

@@ -4,6 +4,7 @@ import { AiringNow } from "../components/AiringNow";
 import { BackupCard } from "../components/BackupCard";
 import { AnimeDetail } from "../components/AnimeDetail";
 import { ContinueWatching } from "../components/ContinueWatching";
+import { DeviceCard } from "../components/DeviceCard";
 import { ExtensionBrowserCard } from "../components/ExtensionBrowserCard";
 import { ExternalPlayerCard } from "../components/ExternalPlayerCard";
 import { ExtensionsCard } from "../components/ExtensionsCard";
@@ -59,6 +60,7 @@ export function HomePage() {
       <div id="ajustes" className="space-y-6">
         <LanguageCard />
         <ThemeCard />
+        <DeviceCard />
       </div>
 
       <ExternalPlayerCard />

@@ -35,7 +35,7 @@ use extensions::{
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::QualityProfile;
-use settings::{LanguagePreferences, ThemePreferences};
+use settings::{LanguagePreferences, OrientationPreference, ThemePreferences};
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
     AniListClient, MediaDetail, MediaSummary, SearchFilters, TrackingError, Viewer,
@@ -565,6 +565,27 @@ fn set_playback_profile(
     Ok(profile)
 }
 
+/// Orientación preferida de la pantalla en móvil.
+#[tauri::command]
+fn orientation_preference(state: State<'_, AppState>) -> Result<OrientationPreference, String> {
+    let database = lock_db(&state)?;
+
+    OrientationPreference::load(&database).map_err(|error| error.to_string())
+}
+
+/// Guarda la orientación elegida para la pantalla móvil.
+#[tauri::command]
+fn set_orientation_preference(
+    state: State<'_, AppState>,
+    preference: OrientationPreference,
+) -> Result<OrientationPreference, String> {
+    let database = lock_db(&state)?;
+
+    preference
+        .save(&database)
+        .map_err(|error| error.to_string())
+}
+
 /// Preferencias de audio y subtítulos guardadas.
 #[tauri::command]
 fn language_preferences(state: State<'_, AppState>) -> Result<LanguagePreferences, String> {
@@ -868,6 +889,8 @@ pub fn run() {
             mal_disconnect,
             playback_profile,
             set_playback_profile,
+            orientation_preference,
+            set_orientation_preference,
             language_preferences,
             set_language_preferences,
             theme_preferences,

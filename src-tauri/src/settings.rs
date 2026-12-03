@@ -19,6 +19,9 @@ pub const AUDIO_LANGUAGE_SETTING: &str = "audio_language";
 /// Clave de SQLite donde se guardan los idiomas de subtítulos preferidos.
 pub const SUBTITLE_LANGUAGES_SETTING: &str = "subtitle_languages";
 
+/// Clave de SQLite donde se guarda la orientación preferida en móvil.
+pub const ORIENTATION_SETTING: &str = "orientation_preference";
+
 /// Modo de tema disponible.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -182,6 +185,56 @@ impl SubtitleLanguage {
         Self::ALL
             .into_iter()
             .find(|language| language.setting_value() == value)
+    }
+}
+
+/// Orientación preferida de la pantalla en móvil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum OrientationPreference {
+    /// La que decida el sistema.
+    #[default]
+    Auto,
+    /// Vertical.
+    Portrait,
+    /// Horizontal.
+    Landscape,
+}
+
+impl OrientationPreference {
+    /// Todas las opciones, en el orden de la interfaz.
+    pub const ALL: [Self; 3] = [Self::Auto, Self::Portrait, Self::Landscape];
+
+    /// Valor persistido.
+    pub const fn setting_value(self) -> &'static str {
+        match self {
+            Self::Auto => "auto",
+            Self::Portrait => "portrait",
+            Self::Landscape => "landscape",
+        }
+    }
+
+    /// Convierte el valor persistido en la orientación correspondiente.
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|orientation| orientation.setting_value() == value)
+    }
+
+    /// Lee la orientación guardada; si falta o no es válida, usa `Auto`.
+    pub fn load(database: &Database) -> DbResult<Self> {
+        Ok(database
+            .get_setting(ORIENTATION_SETTING)?
+            .as_deref()
+            .and_then(Self::parse)
+            .unwrap_or_default())
+    }
+
+    /// Persiste la orientación elegida y la devuelve.
+    pub fn save(self, database: &Database) -> DbResult<Self> {
+        database.set_setting(ORIENTATION_SETTING, self.setting_value())?;
+
+        Ok(self)
     }
 }
 
