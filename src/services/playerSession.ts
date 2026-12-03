@@ -15,6 +15,20 @@ export interface PlaybackStartRequest {
   profile: QualityProfileId;
 }
 
+/** Pista de audio, vídeo o subtítulos del medio. */
+export interface PlaybackTrack {
+  id: number;
+  type: string;
+  language: string | null;
+  title: string | null;
+  codec: string | null;
+  selected: boolean;
+  external: boolean;
+}
+
+/** Tipos de pista que se pueden seleccionar. */
+export type TrackKind = "audio" | "subtitle" | "video";
+
 /** Estado en vivo de la reproducción interna. */
 export interface PlaybackStatus {
   active: boolean;
@@ -23,6 +37,7 @@ export interface PlaybackStatus {
   duration: number;
   title: string | null;
   ended: boolean;
+  tracks: PlaybackTrack[];
 }
 
 /** Estado que se usa cuando no hay ninguna sesión de mpv. */
@@ -33,6 +48,7 @@ export const INACTIVE_PLAYBACK: PlaybackStatus = {
   duration: 0,
   title: null,
   ended: false,
+  tracks: [],
 };
 
 function requireDesktop(): void {
@@ -57,6 +73,14 @@ export function formatPlaybackTime(seconds: number): string {
   }
 
   return `${minutes}:${remaining}`;
+}
+
+/** Etiqueta legible de una pista: título, idioma o código, con su códec. */
+export function describeTrack(track: PlaybackTrack): string {
+  const language = track.language === null ? null : track.language.toUpperCase();
+  const label = track.title ?? language ?? (track.external ? "Pista externa" : "Pista");
+
+  return track.codec === null ? label : `${label} · ${track.codec}`;
 }
 
 /** Porcentaje reproducido entre 0 y 100. */
@@ -99,6 +123,16 @@ export async function seekPlayback(seconds: number): Promise<PlaybackStatus> {
   requireDesktop();
 
   return invoke<PlaybackStatus>("player_seek", { seconds });
+}
+
+/** Cambia la pista activa; `null` desactiva esa pista. */
+export async function setPlaybackTrack(
+  kind: TrackKind,
+  id: number | null,
+): Promise<PlaybackStatus> {
+  requireDesktop();
+
+  return invoke<PlaybackStatus>("player_set_track", { kind, id });
 }
 
 /** Cierra la sesión de mpv. */

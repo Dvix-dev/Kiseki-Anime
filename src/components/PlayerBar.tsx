@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  describeTrack,
   fetchPlaybackStatus,
   formatPlaybackTime,
   INACTIVE_PLAYBACK,
@@ -8,6 +9,7 @@ import {
   playbackProgress,
   seekPlayback,
   setPlaybackPaused,
+  setPlaybackTrack,
   stopPlayback,
   type PlaybackStatus,
 } from "../services/playerSession";
@@ -74,11 +76,21 @@ export function PlayerBar() {
       return { ...INACTIVE_PLAYBACK };
     });
 
+  const selectTrack = (kind: "audio" | "subtitle", value: string) => {
+    const id = value === "" ? null : Number(value);
+
+    void run(() => setPlaybackTrack(kind, id));
+  };
+
   if (!status.active) {
     return null;
   }
 
   const percent = playbackProgress(status);
+  const audioTracks = status.tracks.filter((track) => track.type === "audio");
+  const subtitleTracks = status.tracks.filter((track) => track.type === "sub");
+  const selectedAudio = String(audioTracks.find((track) => track.selected)?.id ?? "");
+  const selectedSubtitle = String(subtitleTracks.find((track) => track.selected)?.id ?? "");
 
   return (
     <div className="fixed inset-x-0 bottom-16 z-30 px-3 md:bottom-0 md:left-64 md:px-6">
@@ -106,6 +118,47 @@ export function PlayerBar() {
                 {formatPlaybackTime(status.duration)}
               </span>
             </div>
+
+            {audioTracks.length + subtitleTracks.length > 0 ? (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                {audioTracks.length > 1 ? (
+                  <label className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                    Audio
+                    <select
+                      value={selectedAudio}
+                      disabled={busy}
+                      className="rounded-md border border-oled-border bg-oled-raised px-1.5 py-0.5 text-[11px] normal-case tracking-normal text-slate-200"
+                      onChange={(event) => selectTrack("audio", event.target.value)}
+                    >
+                      {audioTracks.map((track) => (
+                        <option key={track.id} value={track.id}>
+                          {describeTrack(track)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+
+                {subtitleTracks.length > 0 ? (
+                  <label className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-slate-500">
+                    Subtítulos
+                    <select
+                      value={selectedSubtitle}
+                      disabled={busy}
+                      className="rounded-md border border-oled-border bg-oled-raised px-1.5 py-0.5 text-[11px] normal-case tracking-normal text-slate-200"
+                      onChange={(event) => selectTrack("subtitle", event.target.value)}
+                    >
+                      <option value="">Desactivados</option>
+                      {subtitleTracks.map((track) => (
+                        <option key={track.id} value={track.id}>
+                          {describeTrack(track)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
 

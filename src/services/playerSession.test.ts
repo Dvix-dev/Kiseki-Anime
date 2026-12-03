@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  describeTrack,
   fetchPlaybackStatus,
   formatPlaybackTime,
   INACTIVE_PLAYBACK,
   playbackProgress,
   seekPlayback,
+  setPlaybackTrack,
   startPlayback,
   stopPlayback,
+  type PlaybackTrack,
 } from "./playerSession";
 
 describe("sesión de reproducción", () => {
@@ -28,6 +31,23 @@ describe("sesión de reproducción", () => {
     expect(playbackProgress({ ...INACTIVE_PLAYBACK, position: 10 })).toBe(0);
   });
 
+  it("describe una pista por título, idioma o códec", () => {
+    const base: PlaybackTrack = {
+      id: 2,
+      type: "audio",
+      language: null,
+      title: null,
+      codec: null,
+      selected: true,
+      external: false,
+    };
+
+    expect(describeTrack({ ...base, title: "Japonés", codec: "aac" })).toBe("Japonés · aac");
+    expect(describeTrack({ ...base, language: "es" })).toBe("ES");
+    expect(describeTrack({ ...base, external: true })).toBe("Pista externa");
+    expect(describeTrack(base)).toBe("Pista");
+  });
+
   it("devuelve un estado inactivo fuera de Tauri", async () => {
     await expect(fetchPlaybackStatus()).resolves.toEqual(INACTIVE_PLAYBACK);
   });
@@ -43,6 +63,7 @@ describe("sesión de reproducción", () => {
       }),
     ).rejects.toThrow(/app de escritorio/);
     await expect(seekPlayback(10)).rejects.toThrow(/app de escritorio/);
+    await expect(setPlaybackTrack("audio", 1)).rejects.toThrow(/app de escritorio/);
     await expect(stopPlayback()).rejects.toThrow(/app de escritorio/);
   });
 });
