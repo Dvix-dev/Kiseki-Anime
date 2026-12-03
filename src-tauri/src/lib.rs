@@ -23,7 +23,10 @@ pub mod tracking;
 
 use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
-use db::backup::{export_backup, import_backup, BackupSummary};
+use db::backup::{
+    automatic_backup, automatic_backups_enabled, export_backup, import_backup, BackupSummary,
+    AUTOMATIC_BACKUP_SETTING,
+};
 use db::{AnimeProgress, Database, InstalledExtension};
 use extensions::{
     installed_extension, AnimeRequest, EpisodeSummary, HttpExtension, ManifestLoader, SearchQuery,
@@ -59,6 +62,12 @@ const SYNC_RETRY_DELAY: Duration = Duration::from_secs(5);
 
 /// Intervalo entre reintentos automáticos de la cola pendiente.
 const SYNC_RETRY_INTERVAL: Duration = Duration::from_secs(300);
+
+/// Espera inicial antes de la primera comprobación de copias automáticas.
+const BACKUP_START_DELAY: Duration = Duration::from_secs(15);
+
+/// Intervalo entre comprobaciones de copias automáticas.
+const BACKUP_CHECK_INTERVAL: Duration = Duration::from_secs(3600);
 
 /// Estado compartido de la aplicación.
 pub struct AppState {
@@ -149,6 +158,24 @@ fn flush_provider(database: &Database, provider: &str) -> Result<SyncOutcome, St
 ///
 /// Solo actúa si hay sesión y cambios sin enviar, de modo que la app no hace
 /// peticiones de red cuando no hay nada que sincronizar.
+fn spawn_automatic_backups(handle: tauri::AppHandle) {
+    let _ = std::thread::spawn(move || {
+        std::thread::sleep(BACKUP_START_DELAY);
+
+        loop {
+            if let Ok(directory) = handle.path().app_data_dir() {
+                let state = handle.state::<AppState>();
+
+                if let Ok(database) = lock_db(&state) {
+                    let _ = automatic_backup(&database, directory.join("backups"));
+                };
+            }
+
+            std::thread::sleep(BACKUP_CHECK_INTERVAL);
+        }
+    });
+}
+
 fn spawn_automatic_sync(handle: tauri::AppHandle) {
     let _ = std::thread::spawn(move || {
         std::thread::sleep(SYNC_RETRY_DELAY);
@@ -610,6 +637,29 @@ fn backup_import(state: State<'_, AppState>, path: String) -> Result<BackupSumma
     import_backup(&database, &path).map_err(|error| error.to_string())
 }
 
+/// Indica si las copias automáticas están activas.
+#[tauri::command]
+fn automatic_backup_enabled(state: State<'_, AppState>) -> Result<bool, String> {
+    let database = lock_db(&state)?;
+
+    automatic_backups_enabled(&database).map_err(|error| error.to_string())
+}
+
+/// Activa o desactiva las copias automáticas diarias.
+#[tauri::command]
+fn set_automatic_backup_enabled(state: State<'_, AppState>, enabled: bool) -> Result<bool, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .set_setting(
+            AUTOMATIC_BACKUP_SETTING,
+            if enabled { "true" } else { "false" },
+        )
+        .map_err(|error| error.to_string())?;
+
+    Ok(enabled)
+}
+
 /// Ruta configurada del reproductor externo, si la hay.
 #[tauri::command]
 fn external_player_path(state: State<'_, AppState>) -> Result<Option<String>, String> {
@@ -755,6 +805,7 @@ pub fn run() {
             });
 
             spawn_automatic_sync(app.handle().clone());
+            spawn_automatic_backups(app.handle().clone());
 
             Ok(())
         })
@@ -787,6 +838,8 @@ pub fn run() {
             set_theme_preferences,
             backup_export,
             backup_import,
+            automatic_backup_enabled,
+            set_automatic_backup_enabled,
             external_player_path,
             set_external_player_path,
             external_player_launch,

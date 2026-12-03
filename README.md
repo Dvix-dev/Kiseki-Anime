@@ -111,7 +111,7 @@ El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) 
 
 El reproductor externo se configura con la ruta de su ejecutable (por ejemplo, `mpv`) y se lanza con `--start`, `--sub-file` y `--force-media-title`; la ruta también se guarda en SQLite.
 
-Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). El archivo de destino o de origen se elige con el diálogo nativo del sistema. La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList.
+Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). El archivo de destino o de origen se elige con el diálogo nativo del sistema. La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList. Además, una copia automática diaria se guarda en la carpeta de datos de la app y se conservan las 7 últimas; se puede desactivar desde la tarjeta de copias.
 
 La apariencia ofrece tema OLED (predeterminado), Grafito y seguimiento del sistema, además de cinco colores de acento. El tema y el acento se guardan en SQLite y se aplican al arrancar.
 

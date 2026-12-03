@@ -1,7 +1,10 @@
 //! Tests de exportación e importación de copias de seguridad.
 
 use kiseki_anime_lib::db::backup::{
-    export_backup, import_backup, Backup, BackupError, BACKUP_VERSION,
+    automatic_backup_at, automatic_backups_enabled, export_backup, import_backup,
+    prune_automatic_backups, Backup, BackupError, AUTOMATIC_BACKUP_INTERVAL_SECS,
+    AUTOMATIC_BACKUP_PREFIX, AUTOMATIC_BACKUP_SETTING, BACKUP_VERSION,
+    LAST_AUTOMATIC_BACKUP_SETTING,
 };
 use kiseki_anime_lib::db::{AnimeProgress, Database, InstalledExtension, MediaStatus};
 
@@ -156,4 +159,96 @@ fn empty_export_path_is_rejected() {
         export_backup(&database, ""),
         Err(BackupError::Io(_))
     ));
+}
+
+#[test]
+fn automatic_backup_runs_daily_and_skips_within_the_interval() {
+    let directory = tempfile::tempdir().expect("directorio temporal");
+    let backups = directory.path().join("backups");
+    let database = populated_database();
+    let now = 1_800_000_000;
+
+    assert!(automatic_backups_enabled(&database).expect("estado"));
+
+    let first = automatic_backup_at(&database, &backups, now).expect("primera copia");
+
+    assert!(first.is_some());
+    assert!(backups
+        .join(format!("{AUTOMATIC_BACKUP_PREFIX}{now}.json"))
+        .exists());
+    assert_eq!(
+        database
+            .get_setting(LAST_AUTOMATIC_BACKUP_SETTING)
+            .expect("última copia"),
+        Some(now.to_string())
+    );
+
+    let too_soon = automatic_backup_at(&database, &backups, now + 3_600).expect("comprobación");
+
+    assert!(too_soon.is_none());
+
+    let later = now + AUTOMATIC_BACKUP_INTERVAL_SECS;
+
+    assert!(automatic_backup_at(&database, &backups, later)
+        .expect("segunda copia")
+        .is_some());
+    assert_eq!(std::fs::read_dir(&backups).expect("directorio").count(), 2);
+}
+
+#[test]
+fn disabled_automatic_backups_write_nothing() {
+    let directory = tempfile::tempdir().expect("directorio temporal");
+    let backups = directory.path().join("backups");
+    let database = populated_database();
+
+    database
+        .set_setting(AUTOMATIC_BACKUP_SETTING, "false")
+        .expect("desactivar");
+
+    assert!(!automatic_backups_enabled(&database).expect("estado"));
+    assert!(automatic_backup_at(&database, &backups, 1_800_000_000)
+        .expect("comprobación")
+        .is_none());
+    assert!(!backups.exists());
+}
+
+#[test]
+fn pruning_keeps_only_the_newest_copies() {
+    let directory = tempfile::tempdir().expect("directorio temporal");
+
+    for stamp in 1..=9u64 {
+        std::fs::write(
+            directory
+                .path()
+                .join(format!("{AUTOMATIC_BACKUP_PREFIX}{stamp}.json")),
+            "{}",
+        )
+        .expect("copia");
+    }
+
+    let unrelated = directory.path().join("otra-copia.json");
+    std::fs::write(&unrelated, "{}").expect("archivo ajeno");
+
+    let removed = prune_automatic_backups(directory.path(), 7).expect("limpieza");
+
+    assert_eq!(removed, 2);
+    assert!(!directory
+        .path()
+        .join(format!("{AUTOMATIC_BACKUP_PREFIX}1.json"))
+        .exists());
+    assert!(!directory
+        .path()
+        .join(format!("{AUTOMATIC_BACKUP_PREFIX}2.json"))
+        .exists());
+    assert!(directory
+        .path()
+        .join(format!("{AUTOMATIC_BACKUP_PREFIX}3.json"))
+        .exists());
+    assert!(unrelated.exists());
+    assert_eq!(
+        std::fs::read_dir(directory.path())
+            .expect("directorio")
+            .count(),
+        8
+    );
 }

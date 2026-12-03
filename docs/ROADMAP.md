@@ -105,7 +105,7 @@ Objetivo: Preparar Kiseki Anime para el público general.
 - [~] Exportación e importación de copias de seguridad (ajustes, historial local y lista de repos de extensiones).
   - [x] Copia JSON versionada con ajustes, progreso y extensiones (incluido su manifiesto), con importación fusionada y sin tokens.
   - [x] Diálogo nativo del sistema para elegir el archivo de exportación o importación (`tauri-plugin-dialog`).
-  - [ ] Copias automáticas programadas.
+  - [x] Copia automática diaria en la carpeta de datos, con retención de las 7 últimas y comprobación al arrancar y cada hora.
 - [ ] Optimización de consumo de RAM y tiempos de arranque en frío.
 - [ ] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`).
 - [ ] Revisión final de documentación, guía de optimización visual (Anime4K / Magpie / Lossless Scaling / SVPlayer) y publicación de la release `v1.0.0`.

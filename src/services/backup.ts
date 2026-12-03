@@ -33,3 +33,17 @@ export async function importBackup(path: string): Promise<BackupSummary> {
 
   return invoke<BackupSummary>("backup_import", { path });
 }
+
+/** Indica si las copias automáticas diarias están activas. */
+export async function fetchAutomaticBackupEnabled(): Promise<boolean> {
+  requireDesktop();
+
+  return invoke<boolean>("automatic_backup_enabled");
+}
+
+/** Activa o desactiva las copias automáticas diarias. */
+export async function setAutomaticBackupEnabled(enabled: boolean): Promise<boolean> {
+  requireDesktop();
+
+  return invoke<boolean>("set_automatic_backup_enabled", { enabled });
+}

@@ -1,11 +1,13 @@
 import { open, save } from "@tauri-apps/plugin-dialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { isDesktopRuntime } from "../services/auth";
 import {
   defaultBackupFileName,
   exportBackup,
+  fetchAutomaticBackupEnabled,
   importBackup,
+  setAutomaticBackupEnabled,
   type BackupSummary,
 } from "../services/backup";
 
@@ -23,8 +25,45 @@ function summaryText(summary: BackupSummary): string {
 export function BackupCard() {
   const desktop = isDesktopRuntime();
   const [busy, setBusy] = useState(false);
+  const [automatic, setAutomatic] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!desktop) {
+      return;
+    }
+
+    let active = true;
+
+    fetchAutomaticBackupEnabled()
+      .then((enabled) => {
+        if (active) {
+          setAutomatic(enabled);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setError(describeError(cause));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [desktop]);
+
+  const toggleAutomatic = async (enabled: boolean) => {
+    setAutomatic(enabled);
+    setError(null);
+    setMessage(null);
+
+    try {
+      setAutomatic(await setAutomaticBackupEnabled(enabled));
+    } catch (cause) {
+      setError(describeError(cause));
+    }
+  };
 
   const runExport = async () => {
     setBusy(true);
@@ -103,6 +142,19 @@ export function BackupCard() {
           Importar copia
         </button>
       </div>
+
+      <label className="flex items-start gap-2 text-xs text-slate-400">
+        <input
+          type="checkbox"
+          checked={automatic}
+          disabled={!desktop || busy}
+          className="mt-0.5 accent-kiseki-500"
+          onChange={(event) => void toggleAutomatic(event.target.checked)}
+        />
+        <span>
+          Copia automática diaria en la carpeta de datos de la app; se conservan las 7 últimas.
+        </span>
+      </label>
 
       {error ? <p className="text-xs text-rose-400">{error}</p> : null}
       {message ? <p className="text-xs text-slate-500">{message}</p> : null}
