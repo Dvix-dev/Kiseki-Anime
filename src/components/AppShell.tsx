@@ -1,23 +1,25 @@
 import { useRef, type ReactNode, type TouchEvent } from "react";
 
 import {
-  activeSection,
   detectSwipe,
   NAV_ITEMS,
-  NAV_SECTIONS,
   neighborSection,
+  routeFromHash,
+  type AppRoute,
   type TouchPoint,
 } from "../services/navigation";
 
 interface AppShellProps {
+  route: AppRoute;
+  onNavigate: (route: AppRoute) => void;
   children: ReactNode;
 }
 
 /**
  * Armazón visual de la aplicación: barra lateral en escritorio y barra
- * inferior en pantallas pequeñas, con el contenido en el centro.
+ * inferior en pantallas pequeñas, con una página distinta por sección.
  */
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ route, onNavigate, children }: AppShellProps) {
   const touchStart = useRef<TouchPoint | null>(null);
 
   const startSwipe = (event: TouchEvent<HTMLElement>) => {
@@ -53,19 +55,10 @@ export function AppShell({ children }: AppShellProps) {
       return;
     }
 
-    const offsets = NAV_SECTIONS.map((section) => {
-      const element = document.querySelector(section);
-
-      return element === null ? Number.POSITIVE_INFINITY : element.getBoundingClientRect().top;
-    });
-    const current = activeSection(NAV_SECTIONS, offsets);
-    const next = current === null ? null : neighborSection(current, direction);
+    const next = neighborSection(route, direction);
 
     if (next !== null) {
-      window.location.hash = next;
-      document
-        .querySelector<HTMLElement>(next)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      onNavigate(routeFromHash(next));
     }
   };
 
@@ -90,16 +83,27 @@ export function AppShell({ children }: AppShellProps) {
           className="hidden w-48 shrink-0 border-r border-oled-border p-4 md:block"
         >
           <ul className="space-y-1">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.label}>
-                <a
-                  href={item.href}
-                  className="block rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-oled-raised hover:text-white"
-                >
-                  {item.label}
-                </a>
-              </li>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const target = routeFromHash(item.href);
+              const active = target === route;
+
+              return (
+                <li key={item.href}>
+                  <button
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    className={`block w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                      active
+                        ? "bg-kiseki-500/15 font-medium text-white"
+                        : "text-slate-400 hover:bg-oled-raised hover:text-white"
+                    }`}
+                    onClick={() => onNavigate(target)}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </nav>
 
@@ -117,16 +121,27 @@ export function AppShell({ children }: AppShellProps) {
         className="fixed inset-x-0 bottom-0 z-10 border-t border-oled-border bg-oled-surface px-2 py-1.5 md:hidden"
       >
         <ul className="grid grid-cols-4">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.label}>
-              <a
-                href={item.href}
-                className="block rounded-lg px-2 py-2 text-center text-xs text-slate-400 hover:bg-oled-raised hover:text-white"
-              >
-                {item.label}
-              </a>
-            </li>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const target = routeFromHash(item.href);
+            const active = target === route;
+
+            return (
+              <li key={item.href}>
+                <button
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  className={`block w-full rounded-lg px-2 py-2 text-center text-xs transition-colors ${
+                    active
+                      ? "bg-kiseki-500/15 font-medium text-white"
+                      : "text-slate-400 hover:bg-oled-raised hover:text-white"
+                  }`}
+                  onClick={() => onNavigate(target)}
+                >
+                  {item.label}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </div>

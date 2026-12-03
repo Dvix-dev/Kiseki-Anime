@@ -9,6 +9,16 @@ export const NAV_ITEMS = [
 /** Identificadores de las secciones en el mismo orden que [`NAV_ITEMS`]. */
 export const NAV_SECTIONS: readonly string[] = NAV_ITEMS.map((item) => item.href);
 
+/** Página visible de la aplicación. */
+export type AppRoute = (typeof NAV_ITEMS)[number]["href"];
+
+/** Normaliza el hash de la URL a una página conocida; si no lo es, usa Inicio. */
+export function routeFromHash(hash: string): AppRoute {
+  const known = NAV_ITEMS.find((item) => item.href === hash);
+
+  return known?.href ?? "#inicio";
+}
+
 /** Dirección del gesto horizontal. */
 export type SwipeDirection = "next" | "previous";
 

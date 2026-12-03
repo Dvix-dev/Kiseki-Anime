@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { isDesktopRuntime } from "../services/auth";
 import {
   checkForUpdates,
+  consumeUpdateHighlight,
   fetchUpdatePreferences,
   saveUpdatePreferences,
   UPDATE_HIGHLIGHT_EVENT,
@@ -52,7 +53,11 @@ export function UpdateCard() {
 
   useEffect(() => {
     const highlight = () => {
+      consumeUpdateHighlight();
       setHighlighted(true);
+      document
+        .getElementById("actualizaciones")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
 
       if (highlightTimer.current !== null) {
         window.clearTimeout(highlightTimer.current);
@@ -62,6 +67,10 @@ export function UpdateCard() {
     };
 
     window.addEventListener(UPDATE_HIGHLIGHT_EVENT, highlight);
+
+    if (consumeUpdateHighlight()) {
+      highlight();
+    }
 
     return () => {
       window.removeEventListener(UPDATE_HIGHLIGHT_EVENT, highlight);

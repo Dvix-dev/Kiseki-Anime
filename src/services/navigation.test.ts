@@ -5,6 +5,7 @@ import {
   detectSwipe,
   NAV_SECTIONS,
   neighborSection,
+  routeFromHash,
   SWIPE_MIN_DISTANCE,
 } from "./navigation";
 
@@ -21,6 +22,13 @@ describe("gestos de navegación", () => {
   it("ignora gestos cortos o dominados por el desplazamiento vertical", () => {
     expect(detectSwipe({ x: 200, y: 200 }, { x: 190, y: 200 })).toBeNull();
     expect(detectSwipe({ x: 200, y: 200 }, { x: 80, y: 340 })).toBeNull();
+  });
+
+  it("normaliza el hash a una página conocida", () => {
+    expect(routeFromHash("#biblioteca")).toBe("#biblioteca");
+    expect(routeFromHash("#ajustes")).toBe("#ajustes");
+    expect(routeFromHash("#desconocida")).toBe("#inicio");
+    expect(routeFromHash("")).toBe("#inicio");
   });
 
   it("no sale de los extremos de la navegación", () => {

@@ -88,9 +88,21 @@ export function shouldShowReleaseNotes(info: UpdateInfo, preferences: UpdatePref
   );
 }
 
+let pendingHighlight = false;
+
 /** Lleva a Ajustes y pide resaltar brevemente la tarjeta de actualizaciones. */
 export function openUpdateSettings(): void {
+  pendingHighlight = true;
   window.location.hash = "#ajustes";
-  document.getElementById("ajustes")?.scrollIntoView({ behavior: "smooth", block: "start" });
   window.dispatchEvent(new Event(UPDATE_HIGHLIGHT_EVENT));
+}
+
+/**
+ * Consume la petición de resaltado pendiente. La tarjeta se monta después de
+ * cambiar de página, así que el evento por sí solo llegaría antes de existir.
+ */
+export function consumeUpdateHighlight(): boolean {
+  const pending = pendingHighlight;
+  pendingHighlight = false;
+  return pending;
 }
