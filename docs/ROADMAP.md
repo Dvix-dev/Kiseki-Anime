@@ -37,7 +37,8 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 - [x] Implementar modo offline con cola de sincronización automática al recuperar conexión.
   - [x] Cola persistente en SQLite con deduplicación por anime, reintentos y último error.
   - [x] Reintento automático al arrancar, cada cinco minutos y al recuperar conexión.
-- [x] Interfaz organizada en páginas independientes (Inicio, Biblioteca, Extensiones y Ajustes) con navegación por hash, barra lateral, barra inferior y gestos.
+- [x] Interfaz organizada en páginas independientes (Inicio, Biblioteca, Extensiones y Ajustes) con navegación por hash, barra lateral de iconos, barra inferior y gestos.
+- [x] Rediseño visual: sistema común de tarjetas y botones, tarjeta «Seguir viendo» con estadísticas en Inicio, rejilla de portadas compartida y ficha de anime en panel lateral.
 - [x] Construir vistas principales de UI:
   - [x] Home: "Seguir viendo" con el progreso local e importación de la biblioteca de AniList.
   - [x] Home: sección "En emisión" con el catálogo público de AniList, ordenado por popularidad.
@@ -70,6 +71,7 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
 
 - [~] Integrar **mpv** como motor de reproducción controlado por IPC.
   - [x] Decisión: `mpv` por IPC en lugar de enlazar `libmpv` (sin dependencias nativas de compilación).
+  - [x] Binario `mpv` 0.42 verificado: decodifica sin errores una fuente pública de demostración (`--vo=null --ao=null`).
   - [ ] Lanzar mpv con `--input-ipc-server` y validar posición, duración y pausa.
 - [~] Implementar selector de perfiles de calidad visual en 1 clic:
   - [x] Selector en la UI con el perfil guardado en SQLite (pendiente de aplicar al motor).
@@ -90,6 +92,7 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
 - [~] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
   - [x] Lanzador de reproductor externo con URL, subtítulos, título y segundo de inicio, con la ruta guardada en SQLite.
   - [x] Detección de `mpv`/`mpv.net` en el sistema y selector con opción de reproductor personalizado.
+  - [x] Botón de prueba con un vídeo de demostración público accesible, tras corregir la URL de Blender que devolvía 404.
   - [ ] Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie (requiere el motor de reproducción).
 
 ---
