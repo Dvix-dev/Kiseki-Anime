@@ -38,10 +38,11 @@
 - Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad, preferencias de audio y subtítulos y orientación de pantalla guardados en SQLite.
 - Comprobación de actualizaciones contra las releases públicas de GitHub al arrancar, con aviso de novedades una vez por versión; ambas opciones se desactivan en Ajustes.
 - Cliente de AniSkip y umbral de finalización del 85% listos en el backend.
+- Motor mpv controlado por IPC: la app abre su propio canal, lee posición, duración y pausa en vivo y ofrece una barra con pausa, salto de ±10 s y detener.
 
 **Pendiente**
 
-- Motor **mpv**: control por IPC (posición, pausa, salto de intro/outro y auto-tracking), perfiles con shaders Anime4K y 4K/60fps, y selección de pista por episodio.
+- Motor **mpv**: botón de saltar intro/outro con AniSkip, auto-tracking al 85 %, shaders Anime4K, 4K/60 fps y selección de pista por episodio.
 - Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie.
 - Reproductor nativo e Intents/URL Schemes en móvil, con captura de retorno.
 - Instaladores oficiales y medición de consumo de RAM y arranque en frío.
@@ -144,9 +145,9 @@ Las preferencias de audio (doblaje, original o inglés) y de subtítulos se guar
 
 El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y expone un umbral de finalización del 85% para el auto-tracking. El botón de salto y el marcado automático se conectarán al motor de reproducción cuando mpv esté controlado por IPC.
 
-El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en **Ajustes → Reproducción** y se guarda en SQLite; el motor mpv lo aplicará al reproducir.
+El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en **Ajustes → Reproducción**, se guarda en SQLite y se aplica al lanzar mpv: los perfiles de reescalado usan escaladores de alta calidad y los de 60 fps activan la interpolación.
 
-El reproductor externo se elige en Ajustes: la app detecta `mpv` y `mpv.net` en el `PATH`, en sus carpetas de instalación habituales y junto al ejecutable. También se puede elegir cualquier otro binario con el diálogo del sistema o escribir la ruta a mano. Se lanza con `--start`, `--sub-file` y `--force-media-title`; la elección se guarda en SQLite. El botón «Probar con Big Buck Bunny» reproduce un vídeo de demostración público con el ejecutable configurado; con `mpv` 0.42 se ha verificado que decodifica esa fuente sin errores.
+El reproductor se elige en Ajustes: la app detecta `mpv` y `mpv.net` en el `PATH`, en sus carpetas de instalación habituales y junto al ejecutable. «Reproducir» en el explorador de extensiones abre la fuente en el motor interno, que lanza mpv con `--input-ipc-server` y muestra la barra de reproducción con posición, duración, pausa, salto de ±10 segundos y detener; «Reproductor externo» mantiene el lanzamiento directo sin IPC. También se puede elegir cualquier otro binario con el diálogo del sistema o escribir la ruta a mano. Se lanza con `--start`, `--sub-file` y `--force-media-title`; la elección se guarda en SQLite. El botón «Probar con Big Buck Bunny» reproduce un vídeo de demostración público con el ejecutable configurado; con `mpv` 0.42 se ha verificado que decodifica esa fuente sin errores.
 
 Al arrancar, si está activada la búsqueda de actualizaciones, la app consulta la última release pública de GitHub y compara las versiones de forma numérica (`0.10.0` es mayor que `0.9.0`). Si hay una versión nueva y el aviso está activo, muestra una sola vez las notas de esa versión; al cerrarlo se guarda cuál se ha visto y no vuelve a aparecer hasta la siguiente. El aviso enlaza a la release y, al final, incluye un acceso a Ajustes que resalta la tarjeta de actualizaciones durante un segundo y medio. No descarga ni ejecuta nada por su cuenta.
 

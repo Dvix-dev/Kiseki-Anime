@@ -69,10 +69,11 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
 
 > **Decisión de motor:** la reproducción se hará con **mpv** como proceso controlado por IPC (`--input-ipc-server`), no enlazando `libmpv`. Así funciona en Windows, Linux y macOS sin dependencias nativas de compilación, con los mismos shaders Anime4K y la interpolación de mpv, y permite leer posición y duración para AniSkip y el auto-tracking. `libmpv` queda como alternativa futura si se necesita el vídeo dentro de la ventana.
 
-- [~] Integrar **mpv** como motor de reproducción controlado por IPC.
+- [x] Integrar **mpv** como motor de reproducción controlado por IPC.
   - [x] Decisión: `mpv` por IPC en lugar de enlazar `libmpv` (sin dependencias nativas de compilación).
   - [x] Binario `mpv` 0.42 verificado: decodifica sin errores una fuente pública de demostración (`--vo=null --ao=null`).
-  - [ ] Lanzar mpv con `--input-ipc-server` y validar posición, duración y pausa.
+  - [x] Lanzar mpv con `--input-ipc-server`, observar `time-pos`, `duration` y `pause`, y controlarlo desde la barra de reproducción (pausa, salto de ±10 s y detener).
+  - [x] Aplicar el perfil de calidad al lanzar: escaladores de alta calidad e interpolación nativa de mpv.
 - [~] Implementar selector de perfiles de calidad visual en 1 clic:
   - [x] Selector en la UI con el perfil guardado en SQLite (pendiente de aplicar al motor).
   - [ ] **Estándar:** Reproducción nativa ligera.
