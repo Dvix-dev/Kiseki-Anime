@@ -32,7 +32,7 @@
 - Tracking bidireccional con AniList y MyAnimeList, cola offline persistente y reintentos automáticos.
 - Biblioteca personal con filtros, buscador global, ficha de detalle y sección «En emisión».
 - Marcado manual de episodios desde la ficha: guarda el avance, pasa a completado al llegar al final y encola el cambio para los proveedores conectados.
-- Navegación móvil con barra inferior, preferencia de orientación y gestos horizontales para cambiar de sección.
+- Interfaz dividida en páginas independientes (Inicio, Biblioteca, Extensiones y Ajustes), con barra lateral en escritorio, barra inferior en móvil y gestos horizontales para cambiar de página.
 - Gestor de extensiones (instalar, activar, actualizar y eliminar) y explorador que busca, lista episodios y abre la fuente en el reproductor externo de escritorio. `examples/mock-extension` permite probar el flujo completo.
 - Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad, preferencias de audio y subtítulos y orientación de pantalla guardados en SQLite.
 - Comprobación de actualizaciones contra las releases públicas de GitHub al arrancar, con aviso de novedades una vez por versión; ambas opciones se desactivan en Ajustes.
@@ -129,11 +129,11 @@ Tras `pnpm tauri build`, o al descargar un artefacto del workflow `Desktop Bundl
 
 Si cambias el frontend o el backend, vuelve a ejecutar `pnpm tauri build`: los binarios no se actualizan solos. `pnpm tauri dev` no genera ningún `.exe`; abre la app desde el propio comando.
 
-Para conectar tu cuenta de AniList, rellena `ANILIST_CLIENT_ID` y `ANILIST_CLIENT_SECRET` en `.env` y registra en AniList la redirect URI exacta de `ANILIST_REDIRECT_URI` (`http://127.0.0.1:1421/auth/anilist/callback` por defecto). El token se guarda solo en la base SQLite local.
+Para conectar tu cuenta de AniList, abre **Ajustes → AniList → Configurar credenciales** y pega el Client ID y el Client Secret de https://anilist.co/settings/developer. Registra allí la redirect URI que muestra el formulario (`http://127.0.0.1:1421/auth/anilist/callback` por defecto) y pulsa «Guardar credenciales». Las variables `ANILIST_CLIENT_ID`, `ANILIST_CLIENT_SECRET` y `ANILIST_REDIRECT_URI` de `.env` siguen funcionando como respaldo. El secreto y el token se guardan solo en la base SQLite local; el secreto nunca se envía al frontend ni se incluye en las copias de seguridad.
 
 El progreso se guarda primero en local y se encola en SQLite. La cola pendiente se reintenta al arrancar la app, cada cinco minutos y en cuanto la interfaz recupera la conexión, sin volver a encolar lo ya enviado. Desde la ficha de un anime puedes marcar hasta un episodio como visto; si hay una cuenta conectada, el cambio entra en la cola de sincronización.
 
-Para MyAnimeList rellena `MAL_CLIENT_ID`, `MAL_CLIENT_SECRET` y `MAL_REDIRECT_URI` en `.env` y registra esa misma URL (`http://127.0.0.1:1422/auth/mal/callback` por defecto) en https://myanimelist.net/apiconfig. MAL usa PKCE en modo `plain` y autenticación Basic al canjear el código; el token, igual que el de AniList, se guarda solo en SQLite.
+Para MyAnimeList, abre **Ajustes → MyAnimeList → Configurar credenciales**, pega el Client ID y el Client Secret de https://myanimelist.net/apiconfig y registra allí la misma redirect URI que muestra el formulario (`http://127.0.0.1:1422/auth/mal/callback` por defecto). Las variables `MAL_CLIENT_ID`, `MAL_CLIENT_SECRET` y `MAL_REDIRECT_URI` de `.env` siguen valiendo como respaldo. MAL usa PKCE en modo `plain` y autenticación Basic al canjear el código; el token, igual que el de AniList, se guarda solo en SQLite.
 
 Al importar la biblioteca, cada título se concilia por fecha de modificación: si el cambio local es más reciente se conserva y se encola para enviarlo, y si AniList se actualizó después se aplican su episodio, estado y puntuación. La fecha remota (`updatedAt`) se guarda junto al progreso para que la siguiente importación compare contra el estado real.
 

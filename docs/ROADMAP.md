@@ -21,6 +21,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 
 - [x] Implementar autenticación OAuth2 con **AniList** (API principal por velocidad y flexibilidad).
   - [x] Flujo Authorization Code + PKCE con callback en loopback y token guardado en SQLite.
+  - [x] Client ID y Client Secret configurables desde Ajustes (con `.env` como respaldo); el secreto no sale del backend ni entra en las copias.
   - [x] Cliente GraphQL del backend con `Viewer` y renovación automática de la sesión.
 - [x] Implementar soporte secundario de sincronización con **MyAnimeList (MAL)**.
   - [x] Flujo OAuth2 con PKCE en modo `plain` y autenticación HTTP Basic en el canje y la renovación del token.
@@ -28,6 +29,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
   - [x] Envío del progreso con la misma cola offline y sus reintentos automáticos.
   - [x] Importación con conciliación por `updated_at` (fechas ISO-8601) y herencia de la nota cuando el progreso local manda.
   - [x] Mostrar MyAnimeList en la interfaz: tarjeta de conexión genérica por proveedor, sincronización e importación de la biblioteca.
+  - [x] Credenciales de MyAnimeList configurables desde Ajustes, con `.env` como respaldo.
 - [x] Crear capa de sincronización bidireccional (estado del anime, episodio actual, puntuación y timestamp local).
   - [x] Envío del progreso local a AniList con `SaveMediaListEntry` y traducción de estados.
   - [x] Sincronización inversa: importar la biblioteca de AniList respetando los cambios locales pendientes.
@@ -35,6 +37,7 @@ Objetivo: No perder nunca la cuenta de qué ves ni en qué segundo te quedaste.
 - [x] Implementar modo offline con cola de sincronización automática al recuperar conexión.
   - [x] Cola persistente en SQLite con deduplicación por anime, reintentos y último error.
   - [x] Reintento automático al arrancar, cada cinco minutos y al recuperar conexión.
+- [x] Interfaz organizada en páginas independientes (Inicio, Biblioteca, Extensiones y Ajustes) con navegación por hash, barra lateral, barra inferior y gestos.
 - [x] Construir vistas principales de UI:
   - [x] Home: "Seguir viendo" con el progreso local e importación de la biblioteca de AniList.
   - [x] Home: sección "En emisión" con el catálogo público de AniList, ordenado por popularidad.
