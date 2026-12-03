@@ -127,6 +127,40 @@ fn anime_progress_crud() {
 }
 
 #[test]
+fn playback_position_only_updates_the_matching_episode() {
+    let database = Database::open_in_memory().expect("base de datos en memoria");
+
+    let mut progress = AnimeProgress::new(21, "Frieren");
+    progress.episode = 3;
+    database.upsert_progress(&progress).expect("alta");
+
+    let before = database
+        .get_progress(21)
+        .expect("lectura")
+        .expect("progreso existente");
+
+    assert!(database
+        .save_playback_position(21, 3, 612)
+        .expect("posición guardada"));
+    assert!(!database
+        .save_playback_position(21, 4, 30)
+        .expect("otro episodio"));
+    assert!(!database
+        .save_playback_position(99, 3, 30)
+        .expect("otro anime"));
+    assert!(database.save_playback_position(21, 3, -1).is_err());
+
+    let stored = database
+        .get_progress(21)
+        .expect("lectura")
+        .expect("progreso existente");
+
+    assert_eq!(stored.episode, 3);
+    assert_eq!(stored.position_seconds, 612);
+    assert_eq!(stored.updated_at, before.updated_at);
+}
+
+#[test]
 fn progress_can_keep_a_remote_timestamp_and_score() {
     let database = Database::open_in_memory().expect("base de datos en memoria");
 

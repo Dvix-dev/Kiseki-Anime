@@ -5,6 +5,8 @@
 //! módulo reúne lo que comparten todos los lanzamientos: los perfiles de
 //! calidad, los argumentos de medio y el umbral de auto-tracking.
 
+use std::path::Path;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -137,13 +139,25 @@ impl QualityProfile {
     }
 }
 
+/// Argumento de `mpv` para aplicar un script de VapourSynth.
+///
+/// Solo se acepta un archivo `.vpy` existente: el filtro `vapoursynth` de mpv
+/// no admite un script ausente y el perfil experimental debe degradar sin
+/// romper el arranque.
+pub fn vapoursynth_filter(script: Option<&Path>) -> Option<String> {
+    script
+        .filter(|path| {
+            path.is_file() && path.extension().is_some_and(|extension| extension == "vpy")
+        })
+        .map(|path| format!("--vf=vapoursynth={}", path.display()))
+}
+
 /// Opciones de `mpv` asociadas a un perfil de calidad.
 ///
 /// Son opciones nativas y válidas de mpv: los perfiles con reescalado usan el
 /// escalador de alta calidad y los de 60 fps activan la interpolación. Los
-/// shaders GLSL de Anime4K se cargarán desde su propia carpeta cuando el
-/// usuario los aporte; hasta entonces no se inventan nombres de perfil que mpv
-/// rechazaría al arrancar.
+/// shaders GLSL de Anime4K y el filtro de VapourSynth se añaden aparte en
+/// [`ipc::playback_args`], solo cuando sus archivos existen.
 pub fn mpv_options_for(profile: QualityProfile) -> Vec<String> {
     let mut options = vec!["--vo=gpu".to_string(), "--hwdec=auto-safe".to_string()];
 

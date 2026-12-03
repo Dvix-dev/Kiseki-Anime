@@ -12,17 +12,17 @@ export const QUALITY_PROFILES = [
   {
     id: "kiseki-4k",
     label: "Kiseki 4K (Anime4K)",
-    detail: "Reescalado 4K con shaders Anime4K.",
+    detail: "Reescalado 4K con los shaders Anime4K incluidos.",
   },
   {
     id: "kiseki-ultra",
     label: "Kiseki Ultra (4K + 60fps)",
-    detail: "Anime4K HQ e interpolación nativa de MPV.",
+    detail: "Shaders Anime4K HQ e interpolación nativa a 60 fps.",
   },
   {
     id: "experimental-ai",
     label: "Experimental (IA)",
-    detail: "VapourSynth y RIFE en GPUs compatibles.",
+    detail: "Aplica tu script .vpy de VapourSynth (RIFE u otros).",
   },
 ] as const;
 
@@ -51,4 +51,40 @@ export async function savePlaybackProfile(profile: QualityProfileId): Promise<Qu
   }
 
   return invoke<QualityProfileId>("set_playback_profile", { profile });
+}
+
+/** Indica si el motor abre la ventana sin bordes. */
+export async function fetchBorderlessWindow(): Promise<boolean> {
+  if (!isDesktopRuntime()) {
+    return false;
+  }
+
+  return invoke<boolean>("playback_borderless");
+}
+
+/** Guarda el modo ventana sin bordes para las próximas reproducciones. */
+export async function saveBorderlessWindow(enabled: boolean): Promise<boolean> {
+  if (!isDesktopRuntime()) {
+    throw new Error("La ventana sin bordes requiere la app de escritorio");
+  }
+
+  return invoke<boolean>("set_playback_borderless", { enabled });
+}
+
+/** Script de VapourSynth guardado para el perfil Experimental (IA). */
+export async function fetchVapourSynthScript(): Promise<string | null> {
+  if (!isDesktopRuntime()) {
+    return null;
+  }
+
+  return invoke<string | null>("vapoursynth_script");
+}
+
+/** Guarda o elimina el script `.vpy` del perfil experimental. */
+export async function saveVapourSynthScript(path: string): Promise<string | null> {
+  if (!isDesktopRuntime()) {
+    throw new Error("El filtro VapourSynth requiere la app de escritorio");
+  }
+
+  return invoke<string | null>("set_vapoursynth_script", { path });
 }

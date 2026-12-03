@@ -6,9 +6,11 @@ import { ExternalPlayerCard } from "../components/ExternalPlayerCard";
 import { LanguageCard } from "../components/LanguageCard";
 import { PageHeader } from "../components/PageHeader";
 import { PlaybackProfileCard } from "../components/PlaybackProfileCard";
+import { PlaybackWindowCard } from "../components/PlaybackWindowCard";
 import { ThemeCard } from "../components/ThemeCard";
 import { TrackingCard } from "../components/TrackingCard";
 import { UpdateCard } from "../components/UpdateCard";
+import { VapourSynthCard } from "../components/VapourSynthCard";
 import { TRACKING_PROVIDERS } from "../services/tracking";
 
 interface SettingsSectionProps {
@@ -19,10 +21,10 @@ interface SettingsSectionProps {
 
 function SettingsSection({ title, description, children }: SettingsSectionProps) {
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-oled-border/60 pb-2">
-        <h2 className="text-sm font-semibold text-white">{title}</h2>
-        <p className="text-xs text-slate-500">{description}</p>
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+        <h2 className="subhead">{title}</h2>
+        <p className="text-[12px] text-slate-500">{description}</p>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">{children}</div>
@@ -33,11 +35,10 @@ function SettingsSection({ title, description, children }: SettingsSectionProps)
 /** Ajustes: apariencia, reproducción, cuentas, actualizaciones y copias. */
 export function SettingsPage() {
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       <PageHeader
-        eyebrow="Ajustes"
-        title="Configuración"
-        description="Conecta tus cuentas, ajusta el reproductor y controla la apariencia y las copias de seguridad."
+        title="Ajustes"
+        description="Cuentas, reproducción, apariencia y copias de seguridad. Todo se guarda en tu equipo."
       />
 
       <SettingsSection title="Cuentas" description="Client ID, secreto y sesión de cada proveedor">
@@ -51,6 +52,8 @@ export function SettingsPage() {
         description="Perfil de calidad, reproductor y pistas de idioma"
       >
         <PlaybackProfileCard />
+        <PlaybackWindowCard />
+        <VapourSynthCard />
         <ExternalPlayerCard />
         <LanguageCard />
       </SettingsSection>

@@ -369,6 +369,33 @@ impl Database {
         Ok(())
     }
 
+    /// Guarda el segundo actual del episodio en curso.
+    ///
+    /// Solo actualiza la posición cuando el episodio coincide con el guardado:
+    /// si el usuario va por delante del progreso, el episodio aún no se ha
+    /// marcado como visto y no se adelanta la biblioteca. No toca la marca de
+    /// actualización para no alterar la conciliación con los proveedores.
+    pub fn save_playback_position(
+        &self,
+        anime_id: i64,
+        episode: i64,
+        seconds: i64,
+    ) -> DbResult<bool> {
+        if seconds < 0 {
+            return Err(DbError::InvalidInput(
+                "el segundo reproducido no puede ser negativo".to_string(),
+            ));
+        }
+
+        let affected = self.conn.execute(
+            "UPDATE anime_progress SET position_seconds = ?1 \
+             WHERE anime_id = ?2 AND episode = ?3",
+            params![seconds, anime_id, episode],
+        )?;
+
+        Ok(affected > 0)
+    }
+
     /// Instante (segundos UNIX) de la última actualización de un anime.
     pub fn progress_updated_at(&self, anime_id: i64) -> DbResult<Option<i64>> {
         let seconds = self

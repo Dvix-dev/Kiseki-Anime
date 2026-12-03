@@ -8,8 +8,9 @@
 //! - [`extensions`]: motor agnóstico de extensiones externas.
 //! - [`updates`]: comprobación de actualizaciones contra las releases de GitHub.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{Emitter, Manager, State};
@@ -39,7 +40,9 @@ use extensions::{
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::installed::{discover_players, search_dirs, InstalledPlayer};
-use player::ipc::{PlaybackContext, PlaybackStart, PlaybackStatus, PlayerSession};
+use player::ipc::{
+    anime4k_shader_paths, PlaybackContext, PlaybackStart, PlaybackStatus, PlayerSession,
+};
 use player::{is_mostly_watched, QualityProfile};
 use settings::{LanguagePreferences, OrientationPreference, ThemePreferences};
 use sync::{PullOutcome, SyncOutcome};
@@ -60,6 +63,12 @@ const PLAYBACK_PROFILE_SETTING: &str = "playback_profile";
 
 /// Clave de SQLite donde se guarda la ruta del reproductor externo.
 const EXTERNAL_PLAYER_SETTING: &str = "external_player_path";
+
+/// Clave de SQLite donde se guarda el modo ventana sin bordes.
+const BORDERLESS_SETTING: &str = "playback_borderless";
+
+/// Clave de SQLite donde se guarda el script de VapourSynth opcional.
+const VAPOURSYNTH_SETTING: &str = "vapoursynth_script";
 
 /// Versión del backend, tomada del manifiesto de Cargo.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -440,7 +449,11 @@ fn record_episode(
     record_progress(&database, anime_id, &title, episode, total_episodes)
 }
 
-/// Vigila una sesión y guarda el episodio cuando la posición llega al 85 %.
+/// Cada cuánto se guarda el segundo actual mientras se reproduce.
+const POSITION_SAVE_INTERVAL: Duration = Duration::from_secs(5);
+
+/// Vigila una sesión: guarda la posición cada pocos segundos y marca el
+/// episodio cuando la posición llega al 85 %.
 ///
 /// Avisa a la interfaz con [`PROGRESS_SAVED_EVENT`] solo después de que el
 /// guardado haya funcionado, para que la biblioteca se refresque con el dato
@@ -453,6 +466,14 @@ fn spawn_completion_watcher(
 ) {
     let _ = std::thread::spawn(move || {
         let mut recorded = false;
+        let mut last_saved_at = Instant::now();
+        let mut saved_seconds: Option<i64> = None;
+
+        let save_position = |seconds: i64| {
+            if let Ok(database) = database.lock() {
+                let _ = database.save_playback_position(context.anime_id, context.episode, seconds);
+            }
+        };
 
         loop {
             std::thread::sleep(Duration::from_secs(1));
@@ -460,6 +481,15 @@ fn spawn_completion_watcher(
             let Ok(current) = status.lock().map(|status| status.clone()) else {
                 return;
             };
+
+            let seconds = current.position.max(0.0) as i64;
+            let can_save = !recorded && seconds > 0;
+
+            if can_save && last_saved_at.elapsed() >= POSITION_SAVE_INTERVAL {
+                save_position(seconds);
+                saved_seconds = Some(seconds);
+                last_saved_at = Instant::now();
+            }
 
             if !recorded && is_mostly_watched(current.position, current.duration) {
                 recorded = true;
@@ -478,6 +508,10 @@ fn spawn_completion_watcher(
             }
 
             if !current.active {
+                if can_save && saved_seconds != Some(seconds) {
+                    save_position(seconds);
+                }
+
                 return;
             }
         }
@@ -673,6 +707,76 @@ fn set_playback_profile(
         .map_err(|error| error.to_string())?;
 
     Ok(profile)
+}
+
+/// Indica si mpv debe abrirse sin decoración de ventana.
+#[tauri::command]
+fn playback_borderless(state: State<'_, AppState>) -> Result<bool, String> {
+    let database = lock_db(&state)?;
+    let stored = database
+        .get_setting(BORDERLESS_SETTING)
+        .map_err(|error| error.to_string())?;
+
+    Ok(stored.as_deref() == Some("true"))
+}
+
+/// Guarda el modo ventana sin bordes.
+#[tauri::command]
+fn set_playback_borderless(state: State<'_, AppState>, enabled: bool) -> Result<bool, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .set_setting(BORDERLESS_SETTING, if enabled { "true" } else { "false" })
+        .map_err(|error| error.to_string())?;
+
+    Ok(enabled)
+}
+
+/// Script de VapourSynth guardado para el perfil Experimental (IA).
+#[tauri::command]
+fn vapoursynth_script(state: State<'_, AppState>) -> Result<Option<String>, String> {
+    let database = lock_db(&state)?;
+
+    database
+        .get_setting(VAPOURSYNTH_SETTING)
+        .map_err(|error| error.to_string())
+}
+
+/// Guarda un script `.vpy` existente; una ruta vacía lo elimina.
+#[tauri::command]
+fn set_vapoursynth_script(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<Option<String>, String> {
+    let database = lock_db(&state)?;
+    let trimmed = path.trim();
+
+    if trimmed.is_empty() {
+        database
+            .delete_setting(VAPOURSYNTH_SETTING)
+            .map_err(|error| error.to_string())?;
+
+        return Ok(None);
+    }
+
+    let candidate = PathBuf::from(trimmed);
+
+    if candidate
+        .extension()
+        .is_none_or(|extension| extension != "vpy")
+    {
+        return Err("El script de VapourSynth debe ser un archivo .vpy".to_string());
+    }
+
+    if !candidate.is_file() {
+        return Err(format!("No existe el script: {trimmed}"));
+    }
+
+    database
+        .set_setting(VAPOURSYNTH_SETTING, trimmed)
+        .map_err(|error| error.to_string())?;
+
+    Ok(Some(trimmed.to_string()))
 }
 
 /// Orientación preferida de la pantalla en móvil.
@@ -948,6 +1052,23 @@ fn external_player_launch(path: String, request: ExternalPlaybackRequest) -> Res
     launch_external_player(&path, &request).map_err(|error| error.to_string())
 }
 
+/// Carpeta de shaders Anime4K, empaquetada con la app o en el árbol de desarrollo.
+fn anime4k_shader_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
+    if let Ok(resources) = app.path().resource_dir() {
+        let bundled = resources.join("shaders").join("anime4k");
+
+        if bundled.is_dir() {
+            return Some(bundled);
+        }
+    }
+
+    let development = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("shaders")
+        .join("anime4k");
+
+    development.is_dir().then_some(development)
+}
+
 /// Arranca mpv controlado por IPC con el perfil y el episodio indicados.
 #[tauri::command]
 fn player_start(
@@ -963,7 +1084,21 @@ fn player_start(
 
     *slot = None;
 
-    let session = PlayerSession::start(&player, &request).map_err(|error| error.to_string())?;
+    let shaders = anime4k_shader_dir(&app)
+        .map(|directory| anime4k_shader_paths(&directory, request.profile))
+        .unwrap_or_default();
+    let vapoursynth = if request.profile == QualityProfile::ExperimentalAi {
+        let database = lock_db(&state)?;
+        database
+            .get_setting(VAPOURSYNTH_SETTING)
+            .map_err(|error| error.to_string())?
+            .map(PathBuf::from)
+    } else {
+        None
+    };
+
+    let session = PlayerSession::start(&player, &request, &shaders, vapoursynth.as_deref())
+        .map_err(|error| error.to_string())?;
     let status = session.status();
 
     if let Some(context) = request
@@ -1204,6 +1339,10 @@ pub fn run() {
             mal_disconnect,
             playback_profile,
             set_playback_profile,
+            playback_borderless,
+            set_playback_borderless,
+            vapoursynth_script,
+            set_vapoursynth_script,
             orientation_preference,
             set_orientation_preference,
             language_preferences,

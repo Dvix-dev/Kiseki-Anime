@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_QUALITY_PROFILE,
+  fetchBorderlessWindow,
   fetchPlaybackProfile,
+  fetchVapourSynthScript,
   QUALITY_PROFILES,
+  saveBorderlessWindow,
   savePlaybackProfile,
+  saveVapourSynthScript,
 } from "./player";
 
 describe("perfil de calidad", () => {
@@ -14,6 +18,16 @@ describe("perfil de calidad", () => {
 
   it("rechaza guardar fuera de la app de escritorio", async () => {
     await expect(savePlaybackProfile("standard")).rejects.toThrow(/app de escritorio/);
+    await expect(saveBorderlessWindow(true)).rejects.toThrow(/app de escritorio/);
+    await expect(saveVapourSynthScript("C:/rife.vpy")).rejects.toThrow(/app de escritorio/);
+  });
+
+  it("parte con la ventana con bordes fuera de Tauri", async () => {
+    await expect(fetchBorderlessWindow()).resolves.toBe(false);
+  });
+
+  it("no anuncia un script de VapourSynth fuera de Tauri", async () => {
+    await expect(fetchVapourSynthScript()).resolves.toBeNull();
   });
 
   it("expone los cuatro perfiles con identificadores únicos", () => {

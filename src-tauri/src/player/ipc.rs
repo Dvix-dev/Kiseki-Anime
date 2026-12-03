@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::{media_arguments, mpv_options_for, PlayerError, QualityProfile};
+use super::{media_arguments, mpv_options_for, vapoursynth_filter, PlayerError, QualityProfile};
 
 /// Tiempo máximo para que mpv cree su canal al arrancar.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -45,6 +45,9 @@ pub struct PlaybackContext {
     /// Total de episodios, si se conoce.
     #[serde(default)]
     pub total_episodes: Option<i64>,
+    /// ID de MyAnimeList con el que AniSkip busca intro y outro.
+    #[serde(default)]
+    pub mal_id: Option<i64>,
 }
 
 /// Petición de reproducción del motor interno.
@@ -64,6 +67,9 @@ pub struct PlaybackStart {
     pub start_seconds: u64,
     /// Perfil de calidad visual aplicado al motor.
     pub profile: QualityProfile,
+    /// Abre la ventana de mpv sin decoración (Lossless Scaling, Magpie).
+    #[serde(default)]
+    pub borderless: bool,
     /// Contexto opcional para guardar el progreso al alcanzar el 85 %.
     #[serde(default)]
     pub context: Option<PlaybackContext>,
@@ -85,6 +91,9 @@ pub struct PlaybackStatus {
     pub title: Option<String>,
     /// Pistas de audio, vídeo y subtítulos del medio.
     pub tracks: Vec<PlaybackTrack>,
+    /// Contexto con el que se abrió la sesión (título y episodio).
+    #[serde(default)]
+    pub context: Option<PlaybackContext>,
 }
 
 /// Pista del medio según la lista de mpv.
@@ -125,15 +134,81 @@ pub fn next_ipc_path() -> PathBuf {
     }
 }
 
+/// Shaders de Anime4K que carga cada perfil, en su orden de ejecución.
+///
+/// Se usan los modos A de Anime4K v4.0.1: `Fast` para 4K y `HQ` para Ultra.
+pub fn anime4k_shader_names(profile: QualityProfile) -> &'static [&'static str] {
+    const FAST: [&str; 6] = [
+        "Anime4K_Clamp_Highlights.glsl",
+        "Anime4K_Restore_CNN_M.glsl",
+        "Anime4K_Upscale_CNN_x2_M.glsl",
+        "Anime4K_AutoDownscalePre_x2.glsl",
+        "Anime4K_AutoDownscalePre_x4.glsl",
+        "Anime4K_Upscale_CNN_x2_S.glsl",
+    ];
+    const HQ: [&str; 6] = [
+        "Anime4K_Clamp_Highlights.glsl",
+        "Anime4K_Restore_CNN_VL.glsl",
+        "Anime4K_Upscale_CNN_x2_VL.glsl",
+        "Anime4K_AutoDownscalePre_x2.glsl",
+        "Anime4K_AutoDownscalePre_x4.glsl",
+        "Anime4K_Upscale_CNN_x2_M.glsl",
+    ];
+
+    match profile {
+        QualityProfile::Kiseki4K => &FAST,
+        QualityProfile::KisekiUltra => &HQ,
+        QualityProfile::Standard | QualityProfile::ExperimentalAi => &[],
+    }
+}
+
+/// Rutas de los shaders de un perfil dentro de `directory`.
+///
+/// Devuelve una lista vacía si el perfil no usa Anime4K o si falta algún
+/// archivo: una cadena incompleta de shaders daría una imagen incorrecta, así
+/// que se prefiere el escalado nativo de mpv.
+pub fn anime4k_shader_paths(directory: &Path, profile: QualityProfile) -> Vec<PathBuf> {
+    let names = anime4k_shader_names(profile);
+
+    if names.is_empty() {
+        return Vec::new();
+    }
+
+    let paths: Vec<PathBuf> = names.iter().map(|name| directory.join(name)).collect();
+
+    if paths.iter().all(|path| path.is_file()) {
+        paths
+    } else {
+        Vec::new()
+    }
+}
+
 /// Argumentos con los que se lanza mpv para el motor controlado por IPC.
-pub fn playback_args(request: &PlaybackStart, ipc_path: &Path) -> Vec<String> {
+pub fn playback_args(
+    request: &PlaybackStart,
+    ipc_path: &Path,
+    shaders: &[PathBuf],
+    vapoursynth: Option<&Path>,
+) -> Vec<String> {
     let mut args = vec![
         format!("--input-ipc-server={}", ipc_path.display()),
         "--force-window=yes".to_string(),
         "--no-terminal".to_string(),
     ];
 
+    if request.borderless {
+        args.push("--no-border".to_string());
+    }
+
     args.extend(mpv_options_for(request.profile));
+
+    for shader in shaders {
+        args.push(format!("--glsl-shaders-append={}", shader.display()));
+    }
+
+    if let Some(filter) = vapoursynth_filter(vapoursynth) {
+        args.push(filter);
+    }
     args.extend(media_arguments(
         &request.url,
         request.subtitle_url.as_deref(),
@@ -187,8 +262,13 @@ pub struct PlayerSession {
 }
 
 impl PlayerSession {
-    /// Lanza mpv con el perfil indicado y conecta con su canal IPC.
-    pub fn start(player: &str, request: &PlaybackStart) -> Result<Self, PlayerError> {
+    /// Lanza mpv con el perfil y los shaders indicados y conecta con su canal IPC.
+    pub fn start(
+        player: &str,
+        request: &PlaybackStart,
+        shaders: &[PathBuf],
+        vapoursynth: Option<&Path>,
+    ) -> Result<Self, PlayerError> {
         if request.url.trim().is_empty() {
             return Err(PlayerError::Launch(
                 "la URL del medio está vacía".to_string(),
@@ -202,7 +282,7 @@ impl PlayerSession {
         }
 
         let ipc_path = next_ipc_path();
-        let args = playback_args(request, &ipc_path);
+        let args = playback_args(request, &ipc_path, shaders, vapoursynth);
 
         let mut child = Command::new(player)
             .args(&args)
@@ -227,6 +307,7 @@ impl PlayerSession {
 
         let status = Arc::new(Mutex::new(PlaybackStatus {
             active: true,
+            context: request.context.clone(),
             ..PlaybackStatus::default()
         }));
 

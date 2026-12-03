@@ -1,11 +1,12 @@
 //! Tests del motor mpv controlado por IPC.
 
+use std::fs;
 use std::path::PathBuf;
 
 use kiseki_anime_lib::player::ipc::{
-    apply_event, playback_args, track_property, PlaybackStart, PlaybackStatus,
+    anime4k_shader_paths, apply_event, playback_args, track_property, PlaybackStart, PlaybackStatus,
 };
-use kiseki_anime_lib::player::QualityProfile;
+use kiseki_anime_lib::player::{vapoursynth_filter, QualityProfile};
 
 fn request(profile: QualityProfile) -> PlaybackStart {
     PlaybackStart {
@@ -14,6 +15,7 @@ fn request(profile: QualityProfile) -> PlaybackStart {
         title: None,
         start_seconds: 0,
         profile,
+        borderless: false,
         context: None,
     }
 }
@@ -21,7 +23,7 @@ fn request(profile: QualityProfile) -> PlaybackStart {
 #[test]
 fn args_open_the_ipc_channel_and_end_with_the_url() {
     let ipc = PathBuf::from("kiseki-test.sock");
-    let args = playback_args(&request(QualityProfile::Standard), &ipc);
+    let args = playback_args(&request(QualityProfile::Standard), &ipc, &[], None);
 
     assert!(args.contains(&format!("--input-ipc-server={}", ipc.display())));
     assert!(args.contains(&"--force-window=yes".to_string()));
@@ -38,7 +40,7 @@ fn args_include_start_subtitles_title_and_profile() {
     request.subtitle_url = Some("https://example.com/sub.es.srt".to_string());
     request.title = Some("Frieren · Episodio 3".to_string());
 
-    let args = playback_args(&request, &PathBuf::from("kiseki-test.sock"));
+    let args = playback_args(&request, &PathBuf::from("kiseki-test.sock"), &[], None);
 
     assert!(args.contains(&"--start=90".to_string()));
     assert!(args.contains(&"--sub-file=https://example.com/sub.es.srt".to_string()));
@@ -47,12 +49,95 @@ fn args_include_start_subtitles_title_and_profile() {
 }
 
 #[test]
+fn borderless_requests_drop_the_window_frame() {
+    let ipc = PathBuf::from("kiseki-test.sock");
+    let windowed = request(QualityProfile::Standard);
+    assert!(!playback_args(&windowed, &ipc, &[], None).contains(&"--no-border".to_string()));
+
+    let mut borderless = request(QualityProfile::Standard);
+    borderless.borderless = true;
+    assert!(playback_args(&borderless, &ipc, &[], None).contains(&"--no-border".to_string()));
+}
+
+#[test]
+fn shader_sets_are_complete_and_shipped() {
+    let directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("shaders")
+        .join("anime4k");
+
+    assert!(anime4k_shader_paths(&directory, QualityProfile::Standard).is_empty());
+    assert_eq!(
+        anime4k_shader_paths(&directory, QualityProfile::Kiseki4K).len(),
+        6
+    );
+    assert_eq!(
+        anime4k_shader_paths(&directory, QualityProfile::KisekiUltra).len(),
+        6
+    );
+}
+
+#[test]
+fn shaders_are_appended_to_the_player_arguments() {
+    let shaders = vec![
+        PathBuf::from("/shaders/a.glsl"),
+        PathBuf::from("/shaders/b.glsl"),
+    ];
+    let args = playback_args(
+        &request(QualityProfile::KisekiUltra),
+        &PathBuf::from("kiseki-test.sock"),
+        &shaders,
+        None,
+    );
+
+    assert!(args.contains(&"--glsl-shaders-append=/shaders/a.glsl".to_string()));
+    assert!(args.contains(&"--glsl-shaders-append=/shaders/b.glsl".to_string()));
+    assert!(
+        args.iter()
+            .position(|arg| arg == "--glsl-shaders-append=/shaders/a.glsl")
+            .unwrap()
+            < args
+                .iter()
+                .position(|arg| arg == "--glsl-shaders-append=/shaders/b.glsl")
+                .unwrap()
+    );
+}
+
+#[test]
+fn vapoursynth_scripts_must_be_present_and_vpy() {
+    let directory = std::env::temp_dir().join(format!("kiseki-vpy-{}", std::process::id()));
+    fs::create_dir_all(&directory).expect("directorio temporal");
+
+    let script = directory.join("rife.vpy");
+    let text = directory.join("notas.txt");
+    fs::write(&script, "import vapoursynth as vs").expect("script");
+    fs::write(&text, "x").expect("texto");
+
+    assert!(vapoursynth_filter(None).is_none());
+    assert!(vapoursynth_filter(Some(&text)).is_none());
+    assert!(vapoursynth_filter(Some(&directory.join("ausente.vpy"))).is_none());
+
+    let filter = vapoursynth_filter(Some(&script)).expect("filtro");
+    assert!(filter.starts_with("--vf=vapoursynth="));
+    assert!(filter.ends_with("rife.vpy"));
+
+    let args = playback_args(
+        &request(QualityProfile::ExperimentalAi),
+        &PathBuf::from("kiseki-test.sock"),
+        &[],
+        Some(&script),
+    );
+    assert!(args.iter().any(|arg| arg.starts_with("--vf=vapoursynth=")));
+
+    fs::remove_dir_all(&directory).ok();
+}
+
+#[test]
 fn blank_optional_values_are_ignored() {
     let mut request = request(QualityProfile::Standard);
     request.subtitle_url = Some("   ".to_string());
     request.title = Some(String::new());
 
-    let args = playback_args(&request, &PathBuf::from("kiseki-test.sock"));
+    let args = playback_args(&request, &PathBuf::from("kiseki-test.sock"), &[], None);
 
     assert!(!args.iter().any(|arg| arg.starts_with("--sub-file")));
     assert!(!args
@@ -124,7 +209,7 @@ fn track_list_events_describe_audio_and_subtitles() {
 
 #[test]
 fn context_is_parsed_from_camel_case_json() {
-    let json = r#"{"url":"https://example.com/v.mp4","profile":"kiseki-4k","context":{"animeId":21,"title":"Frieren","episode":3,"totalEpisodes":28}}"#;
+    let json = r#"{"url":"https://example.com/v.mp4","profile":"kiseki-4k","context":{"animeId":21,"title":"Frieren","episode":3,"totalEpisodes":28,"malId":52991}}"#;
     let parsed: PlaybackStart = serde_json::from_str(json).expect("petición");
     let context = parsed.context.expect("contexto");
 
@@ -132,6 +217,31 @@ fn context_is_parsed_from_camel_case_json() {
     assert_eq!(context.title, "Frieren");
     assert_eq!(context.episode, 3);
     assert_eq!(context.total_episodes, Some(28));
+    assert_eq!(context.mal_id, Some(52991));
+    assert!(!parsed.borderless);
+}
+
+#[test]
+fn status_carries_the_session_context() {
+    let mut status = PlaybackStatus {
+        active: true,
+        ..PlaybackStatus::default()
+    };
+
+    assert!(status.context.is_none());
+
+    status.context = Some(kiseki_anime_lib::player::ipc::PlaybackContext {
+        anime_id: 21,
+        title: "Frieren".to_string(),
+        episode: 3,
+        total_episodes: Some(28),
+        mal_id: Some(52991),
+    });
+
+    assert_eq!(
+        status.context.and_then(|context| context.mal_id),
+        Some(52991)
+    );
 }
 
 #[test]
