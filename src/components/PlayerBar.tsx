@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   describeTrack,
   fetchPlaybackStatus,
   formatPlaybackTime,
   INACTIVE_PLAYBACK,
+  isPlaybackComplete,
   PLAYER_STARTED_EVENT,
   playbackProgress,
   seekPlayback,
@@ -25,6 +26,7 @@ const SKIP_SECONDS = 10;
 export function PlayerBar() {
   const [status, setStatus] = useState<PlaybackStatus>(INACTIVE_PLAYBACK);
   const [busy, setBusy] = useState(false);
+  const completionNotified = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
@@ -47,6 +49,18 @@ export function PlayerBar() {
       window.removeEventListener(PLAYER_STARTED_EVENT, handleStarted);
     };
   }, [refresh]);
+
+  useEffect(() => {
+    if (!status.active) {
+      completionNotified.current = false;
+      return;
+    }
+
+    if (!completionNotified.current && isPlaybackComplete(status)) {
+      completionNotified.current = true;
+      window.dispatchEvent(new Event("kiseki:progress-updated"));
+    }
+  }, [status]);
 
   const run = async (action: () => Promise<PlaybackStatus>) => {
     setBusy(true);

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeTrack,
   fetchPlaybackStatus,
+  isPlaybackComplete,
   formatPlaybackTime,
   INACTIVE_PLAYBACK,
   playbackProgress,
@@ -20,6 +21,15 @@ describe("sesión de reproducción", () => {
     expect(formatPlaybackTime(Number.NaN)).toBe("0:00");
     expect(formatPlaybackTime(65)).toBe("1:05");
     expect(formatPlaybackTime(3725)).toBe("1:02:05");
+  });
+
+  it("marca el episodio como visto a partir del 85 %", () => {
+    const base = { ...INACTIVE_PLAYBACK, active: true, duration: 100 };
+
+    expect(isPlaybackComplete({ ...base, position: 85 })).toBe(true);
+    expect(isPlaybackComplete({ ...base, position: 100 })).toBe(true);
+    expect(isPlaybackComplete({ ...base, position: 84 })).toBe(false);
+    expect(isPlaybackComplete({ ...INACTIVE_PLAYBACK, position: 90 })).toBe(false);
   });
 
   it("calcula el porcentaje reproducido sin salirse del rango", () => {
@@ -60,6 +70,7 @@ describe("sesión de reproducción", () => {
         title: "Big Buck Bunny",
         startSeconds: 0,
         profile: "standard",
+        context: null,
       }),
     ).rejects.toThrow(/app de escritorio/);
     await expect(seekPlayback(10)).rejects.toThrow(/app de escritorio/);

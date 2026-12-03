@@ -200,6 +200,16 @@ export function ExtensionBrowserCard() {
 
     try {
       const profile = await fetchPlaybackProfile();
+      const animeId = Number.parseInt(selected.id, 10);
+      const context =
+        Number.isInteger(animeId) && animeId > 0
+          ? {
+              animeId,
+              title: selected.title,
+              episode: episode.number,
+              totalEpisodes: null,
+            }
+          : null;
 
       await startPlayback(playerPath, {
         url: source.url,
@@ -207,6 +217,7 @@ export function ExtensionBrowserCard() {
         title: `${selected.title} · Episodio ${episode.number}`,
         startSeconds: 0,
         profile,
+        context,
       });
 
       window.dispatchEvent(new Event(PLAYER_STARTED_EVENT));

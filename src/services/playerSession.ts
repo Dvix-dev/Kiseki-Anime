@@ -6,6 +6,14 @@ import type { QualityProfileId } from "./player";
 /** Evento que avisa a la barra de que acaba de empezar una reproducción. */
 export const PLAYER_STARTED_EVENT = "kiseki:player-started";
 
+/** Contexto del título para guardar el progreso automáticamente. */
+export interface PlaybackContext {
+  animeId: number;
+  title: string;
+  episode: number;
+  totalEpisodes: number | null;
+}
+
 /** Datos con los que se arranca el motor mpv. */
 export interface PlaybackStartRequest {
   url: string;
@@ -13,6 +21,7 @@ export interface PlaybackStartRequest {
   title: string | null;
   startSeconds: number;
   profile: QualityProfileId;
+  context: PlaybackContext | null;
 }
 
 /** Pista de audio, vídeo o subtítulos del medio. */
@@ -81,6 +90,14 @@ export function describeTrack(track: PlaybackTrack): string {
   const label = track.title ?? language ?? (track.external ? "Pista externa" : "Pista");
 
   return track.codec === null ? label : `${label} · ${track.codec}`;
+}
+
+/** Umbral a partir del cual el episodio cuenta como visto. */
+export const PLAYBACK_COMPLETION_THRESHOLD = 0.85;
+
+/** Indica si la posición alcanza el umbral de finalización. */
+export function isPlaybackComplete(status: PlaybackStatus): boolean {
+  return status.duration > 0 && status.position / status.duration >= PLAYBACK_COMPLETION_THRESHOLD;
 }
 
 /** Porcentaje reproducido entre 0 y 100. */
