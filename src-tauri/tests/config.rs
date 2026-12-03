@@ -4,7 +4,7 @@ use kiseki_anime_lib::extensions::{
     is_valid_slug, validate_manifest, ExtensionCapability, ExtensionError, ExtensionManifest,
     REQUIRED_CONTRACT_METHODS,
 };
-use kiseki_anime_lib::player::{mpv_options_for, PlaybackRequest, QualityProfile};
+use kiseki_anime_lib::player::{mpv_options_for, QualityProfile};
 use kiseki_anime_lib::{APP_NAME, APP_VERSION};
 
 #[test]
@@ -37,17 +37,6 @@ fn ultra_profile_enables_interpolation() {
     assert!(!standard
         .iter()
         .any(|option| option.contains("interpolation")));
-}
-
-#[test]
-fn playback_request_round_trips_as_json() {
-    let request = PlaybackRequest::new("https://example.com/video.mp4", QualityProfile::Kiseki4K);
-    let json = serde_json::to_string(&request).expect("serialización");
-    let restored: PlaybackRequest = serde_json::from_str(&json).expect("deserialización");
-
-    assert_eq!(restored, request);
-    assert_eq!(restored.start_seconds, 0);
-    assert!(restored.subtitle_url.is_none());
 }
 
 fn manifest() -> ExtensionManifest {

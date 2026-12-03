@@ -24,7 +24,7 @@ fn args_open_the_ipc_channel_and_end_with_the_url() {
     let args = playback_args(&request(QualityProfile::Standard), &ipc);
 
     assert!(args.contains(&format!("--input-ipc-server={}", ipc.display())));
-    assert!(args.contains(&"--idle=yes".to_string()));
+    assert!(args.contains(&"--force-window=yes".to_string()));
     assert_eq!(
         args.last().map(String::as_str),
         Some("https://example.com/bbb.mp4")
@@ -91,7 +91,7 @@ fn property_events_update_the_status() {
 }
 
 #[test]
-fn end_of_file_marks_the_status_as_ended() {
+fn end_of_file_closes_the_session() {
     let mut status = PlaybackStatus {
         active: true,
         ..PlaybackStatus::default()
@@ -101,7 +101,6 @@ fn end_of_file_marks_the_status_as_ended() {
         r#"{"event":"end-file","reason":"eof"}"#,
         &mut status
     ));
-    assert!(status.ended);
     assert!(!status.active);
 }
 

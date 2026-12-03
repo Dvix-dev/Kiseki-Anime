@@ -1,9 +1,9 @@
-//! Motor de reproducción de Kiseki Anime (libmpv + shaders Anime4K).
+//! Motor de reproducción de Kiseki Anime.
 //!
-//! La integración nativa con `libmpv` se implementa en la Fase 3 del roadmap.
-//! Este módulo define ya el contrato de perfiles de calidad y la lógica de
-//! auto-tracking para que la UI y la persistencia no dependan de la
-//! implementación final.
+//! La reproducción la hace un **mpv externo controlado por su canal IPC**
+//! (`--input-ipc-server`); la sesión y sus eventos viven en [`ipc`]. Este
+//! módulo reúne lo que comparten todos los lanzamientos: los perfiles de
+//! calidad, los argumentos de medio y el umbral de auto-tracking.
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -35,15 +35,41 @@ pub enum PlayerError {
 
 /// Indica si la posición alcanzada cubre el umbral de finalización.
 ///
-/// Una duración desconocida (0) nunca marca el episodio como visto.
-pub fn is_watched(position_seconds: u64, duration_seconds: u64) -> bool {
-    duration_seconds > 0
-        && position_seconds as f64 / duration_seconds as f64 >= COMPLETION_THRESHOLD
-}
-
-/// Variante con segundos decimales, para la posición que informa mpv.
+/// mpv informa de la posición en segundos decimales. Una duración
+/// desconocida (0) nunca marca el episodio como visto.
 pub fn is_mostly_watched(position: f64, duration: f64) -> bool {
     duration > 0.0 && position / duration >= COMPLETION_THRESHOLD
+}
+
+/// Argumentos de medio comunes a cualquier mpv: inicio, subtítulo, título y URL.
+///
+/// Los comparten el motor interno y el lanzamiento directo en un reproductor
+/// externo, para que ambos acepten el mismo contrato.
+pub fn media_arguments(
+    url: &str,
+    subtitle_url: Option<&str>,
+    title: Option<&str>,
+    start_seconds: u64,
+) -> Vec<String> {
+    let mut args = Vec::new();
+
+    if start_seconds > 0 {
+        args.push(format!("--start={start_seconds}"));
+    }
+
+    if let Some(subtitle) = subtitle_url
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        args.push(format!("--sub-file={subtitle}"));
+    }
+
+    if let Some(title) = title.map(str::trim).filter(|value| !value.is_empty()) {
+        args.push(format!("--force-media-title={title}"));
+    }
+
+    args.push(url.to_string());
+    args
 }
 
 /// Perfil de calidad visual seleccionable por el usuario.
@@ -108,33 +134,6 @@ impl QualityProfile {
     /// Indica si el perfil activa interpolación de fotogramas.
     pub const fn targets_60fps(self) -> bool {
         matches!(self, Self::KisekiUltra | Self::ExperimentalAi)
-    }
-}
-
-/// Petición de reproducción emitida por la UI hacia el motor.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PlaybackRequest {
-    /// URL de la fuente resuelta por una extensión externa.
-    pub url: String,
-    /// Subtítulo opcional asociado.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub subtitle_url: Option<String>,
-    /// Segundo desde el que reanudar la reproducción.
-    #[serde(default)]
-    pub start_seconds: u64,
-    /// Perfil de calidad visual.
-    pub profile: QualityProfile,
-}
-
-impl PlaybackRequest {
-    /// Crea una petición de reproducción desde el inicio del episodio.
-    pub fn new(url: impl Into<String>, profile: QualityProfile) -> Self {
-        Self {
-            url: url.into(),
-            subtitle_url: None,
-            start_seconds: 0,
-            profile,
-        }
     }
 }
 

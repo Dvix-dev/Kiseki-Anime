@@ -1,16 +1,15 @@
-//! Lanzador de reproductores externos de escritorio.
+//! Lanzamiento directo en un reproductor externo de escritorio.
 //!
-//! El núcleo no reproduce por sí mismo en esta fase: entrega la URL resuelta
-//! por una extensión al reproductor que el usuario tenga instalado, con
-//! argumentos compatibles con mpv (`--start`, `--sub-file`,
-//! `--force-media-title`).
+//! Es la alternativa sin IPC al motor interno: entrega la URL resuelta por una
+//! extensión al reproductor que el usuario tenga instalado, con los mismos
+//! argumentos de medio que acepta mpv.
 
 use std::path::Path;
 use std::process::Command;
 
 use serde::{Deserialize, Serialize};
 
-use super::PlayerError;
+use super::{media_arguments, PlayerError};
 
 /// Datos necesarios para abrir un medio en un reproductor externo.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,26 +42,12 @@ impl ExternalPlaybackRequest {
 
 /// Argumentos de línea de comandos para el reproductor externo.
 pub fn external_player_args(request: &ExternalPlaybackRequest) -> Vec<String> {
-    let mut args = Vec::new();
-
-    if request.start_seconds > 0 {
-        args.push(format!("--start={}", request.start_seconds));
-    }
-
-    if let Some(subtitle) = request.subtitle_url.as_deref().map(str::trim) {
-        if !subtitle.is_empty() {
-            args.push(format!("--sub-file={subtitle}"));
-        }
-    }
-
-    if let Some(title) = request.title.as_deref().map(str::trim) {
-        if !title.is_empty() {
-            args.push(format!("--force-media-title={title}"));
-        }
-    }
-
-    args.push(request.url.clone());
-    args
+    media_arguments(
+        &request.url,
+        request.subtitle_url.as_deref(),
+        request.title.as_deref(),
+        request.start_seconds,
+    )
 }
 
 /// Lanza el reproductor externo y devuelve el PID del proceso.

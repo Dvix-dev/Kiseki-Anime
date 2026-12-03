@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::{mpv_options_for, PlayerError, QualityProfile};
+use super::{media_arguments, mpv_options_for, PlayerError, QualityProfile};
 
 /// Tiempo máximo para que mpv cree su canal al arrancar.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
@@ -30,6 +30,9 @@ type Pipe = std::fs::File;
 type Pipe = std::os::unix::net::UnixStream;
 
 /// Datos del título en reproducción para el auto-tracking.
+///
+/// Solo viaja cuando la interfaz dispone de un id de tracking explícito; nunca
+/// se deduce del identificador que usa la extensión.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlaybackContext {
@@ -80,8 +83,6 @@ pub struct PlaybackStatus {
     pub duration: f64,
     /// Título del medio según mpv.
     pub title: Option<String>,
-    /// mpv cerró el archivo.
-    pub ended: bool,
     /// Pistas de audio, vídeo y subtítulos del medio.
     pub tracks: Vec<PlaybackTrack>,
 }
@@ -128,29 +129,17 @@ pub fn next_ipc_path() -> PathBuf {
 pub fn playback_args(request: &PlaybackStart, ipc_path: &Path) -> Vec<String> {
     let mut args = vec![
         format!("--input-ipc-server={}", ipc_path.display()),
-        "--idle=yes".to_string(),
         "--force-window=yes".to_string(),
         "--no-terminal".to_string(),
     ];
 
-    if request.start_seconds > 0 {
-        args.push(format!("--start={}", request.start_seconds));
-    }
-
-    if let Some(subtitle) = request.subtitle_url.as_deref().map(str::trim) {
-        if !subtitle.is_empty() {
-            args.push(format!("--sub-file={subtitle}"));
-        }
-    }
-
-    if let Some(title) = request.title.as_deref().map(str::trim) {
-        if !title.is_empty() {
-            args.push(format!("--force-media-title={title}"));
-        }
-    }
-
     args.extend(mpv_options_for(request.profile));
-    args.push(request.url.clone());
+    args.extend(media_arguments(
+        &request.url,
+        request.subtitle_url.as_deref(),
+        request.title.as_deref(),
+        request.start_seconds,
+    ));
 
     args
 }
@@ -433,7 +422,6 @@ pub fn apply_event(line: &str, status: &mut PlaybackStatus) -> bool {
             true
         }
         Some("end-file") => {
-            status.ended = true;
             status.active = false;
             true
         }
