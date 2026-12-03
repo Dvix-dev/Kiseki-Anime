@@ -11,15 +11,22 @@ import {
   type ExtensionStreamSource,
   type InstalledExtensionInfo,
 } from "../services/extensions";
+import { fetchAnimeDetail, malIdForTracked } from "../services/detail";
 import { fetchExternalPlayerPath, launchExternalPlayer } from "../services/externalPlayer";
 import {
   DEFAULT_LANGUAGE_PREFERENCES,
   fetchLanguagePreferences,
   type LanguagePreferences,
 } from "../services/languages";
-import { fetchPlaybackProfile } from "../services/player";
+import { fetchBorderlessWindow, fetchPlaybackProfile } from "../services/player";
 import { fetchLocalProgress } from "../services/library";
-import { PLAYER_STARTED_EVENT, playbackContextFor, startPlayback } from "../services/playerSession";
+import {
+  formatPlaybackTime,
+  PLAYER_STARTED_EVENT,
+  playbackContextFor,
+  resumeSecondsFor,
+  startPlayback,
+} from "../services/playerSession";
 import type { AnimeProgress } from "../types";
 import { Icon } from "./Icon";
 
@@ -211,24 +218,38 @@ export function ExtensionBrowserCard() {
       null;
 
     try {
-      const profile = await fetchPlaybackProfile();
       const trackedEntry = tracked.find((item) => String(item.animeId) === trackedAnimeId) ?? null;
-      const context = playbackContextFor(trackedEntry, episode.number);
+      const [profile, borderless, detail] = await Promise.all([
+        fetchPlaybackProfile(),
+        fetchBorderlessWindow(),
+        trackedEntry === null
+          ? Promise.resolve(null)
+          : fetchAnimeDetail(trackedEntry.animeId).catch(() => null),
+      ]);
+      const context = playbackContextFor(
+        trackedEntry,
+        episode.number,
+        malIdForTracked(detail, trackedEntry),
+      );
+      const startSeconds = resumeSecondsFor(trackedEntry, episode.number);
 
       await startPlayback(playerPath, {
         url: source.url,
         subtitleUrl,
         title: `${selected.title} · Episodio ${episode.number}`,
-        startSeconds: 0,
+        startSeconds,
         profile,
+        borderless,
         context,
       });
 
       window.dispatchEvent(new Event(PLAYER_STARTED_EVENT));
+      const resumeNote = startSeconds > 0 ? ` desde ${formatPlaybackTime(startSeconds)}` : "";
+
       setMessage(
         context === null
           ? `Reproduciendo ${source.quality} en Kiseki (mpv).`
-          : `Reproduciendo ${source.quality} en Kiseki (mpv); el progreso se guardará en tu biblioteca.`,
+          : `Reproduciendo ${source.quality}${resumeNote} en Kiseki (mpv); el progreso se guardará en tu biblioteca.`,
       );
     } catch (cause) {
       setError(describeError(cause));
@@ -237,7 +258,7 @@ export function ExtensionBrowserCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="card-title">Explorar extensiones</h2>
+      <h2 className="card-title">Explorar fuentes</h2>
 
       {!desktop ? (
         <p className="text-sm text-slate-500">
@@ -315,7 +336,7 @@ export function ExtensionBrowserCard() {
 
           {selected !== null ? (
             <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+              <h3 className="text-[12px] font-medium text-slate-500">
                 Episodios de {selected.title}
               </h3>
               {episodes === null ? (
@@ -329,10 +350,10 @@ export function ExtensionBrowserCard() {
                       key={item.id}
                       type="button"
                       aria-pressed={episode?.id === item.id}
-                      className={`rounded-lg border px-3 py-1 text-xs ${
+                      className={`rounded-sm border px-2.5 py-1 text-xs transition-colors ${
                         episode?.id === item.id
-                          ? "border-kiseki-500 bg-kiseki-500/20 text-white"
-                          : "border-oled-border bg-oled-raised text-slate-300"
+                          ? "border-accent bg-accent/10 text-paper"
+                          : "border-line text-slate-400 hover:text-paper"
                       }`}
                       onClick={() => void resolveSources(item)}
                     >
@@ -346,9 +367,7 @@ export function ExtensionBrowserCard() {
 
           {selected !== null ? (
             <div className="space-y-1.5">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-                Guardar progreso
-              </h3>
+              <h3 className="text-[12px] font-medium text-slate-500">Guardar progreso</h3>
               <select
                 value={trackedAnimeId}
                 className="input max-w-sm"
@@ -375,7 +394,7 @@ export function ExtensionBrowserCard() {
 
           {sources !== null ? (
             <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+              <h3 className="text-[12px] font-medium text-slate-500">
                 Fuentes del episodio {episode?.number}
               </h3>
               {sources.length === 0 ? (

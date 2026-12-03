@@ -16,6 +16,7 @@ export interface PlaybackContext {
   title: string;
   episode: number;
   totalEpisodes: number | null;
+  malId: number | null;
 }
 
 /** Datos con los que se arranca el motor mpv. */
@@ -25,6 +26,7 @@ export interface PlaybackStartRequest {
   title: string | null;
   startSeconds: number;
   profile: QualityProfileId;
+  borderless: boolean;
   context: PlaybackContext | null;
 }
 
@@ -50,6 +52,7 @@ export interface PlaybackStatus {
   duration: number;
   title: string | null;
   tracks: PlaybackTrack[];
+  context: PlaybackContext | null;
 }
 
 /** Estado que se usa cuando no hay ninguna sesión de mpv. */
@@ -60,6 +63,7 @@ export const INACTIVE_PLAYBACK: PlaybackStatus = {
   duration: 0,
   title: null,
   tracks: [],
+  context: null,
 };
 
 function requireDesktop(): void {
@@ -112,6 +116,7 @@ export function playbackProgress(status: PlaybackStatus): number {
 export function playbackContextFor(
   tracked: AnimeProgress | null,
   episode: number,
+  malId: number | null = null,
 ): PlaybackContext | null {
   if (tracked === null || !Number.isInteger(tracked.animeId) || tracked.animeId <= 0) {
     return null;
@@ -122,7 +127,25 @@ export function playbackContextFor(
     title: tracked.title,
     episode,
     totalEpisodes: tracked.totalEpisodes,
+    malId,
   };
+}
+
+/** Segundos que se retrocede al reanudar para recuperar el contexto. */
+export const RESUME_REWIND_SECONDS = 3;
+
+/**
+ * Segundo desde el que reanudar un episodio.
+ *
+ * Solo aplica si la entrada guardada está en ese mismo episodio; la posición
+ * se persiste mientras se reproduce y se redondea hacia atrás.
+ */
+export function resumeSecondsFor(tracked: AnimeProgress | null, episode: number): number {
+  if (tracked === null || tracked.episode !== episode || tracked.positionSeconds <= 0) {
+    return 0;
+  }
+
+  return Math.max(0, Math.floor(tracked.positionSeconds) - RESUME_REWIND_SECONDS);
 }
 
 /** Arranca mpv con el perfil indicado y devuelve su estado inicial. */

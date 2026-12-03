@@ -8,6 +8,8 @@ import {
   INACTIVE_PLAYBACK,
   playbackContextFor,
   playbackProgress,
+  RESUME_REWIND_SECONDS,
+  resumeSecondsFor,
   seekPlayback,
   setPlaybackTrack,
   startPlayback,
@@ -34,8 +36,24 @@ describe("sesión de reproducción", () => {
       title: "Frieren",
       episode: 3,
       totalEpisodes: 28,
+      malId: null,
     });
+    expect(playbackContextFor(tracked, 3, 52991)).toMatchObject({ malId: 52991 });
     expect(playbackContextFor({ ...tracked, animeId: 0 }, 3)).toBeNull();
+  });
+
+  it("reanuda solo el episodio guardado y retrocede para dar contexto", () => {
+    const tracked = {
+      ...createAnimeProgress(21, "Frieren"),
+      episode: 3,
+      positionSeconds: 612,
+    };
+
+    expect(resumeSecondsFor(null, 3)).toBe(0);
+    expect(resumeSecondsFor(tracked, 3)).toBe(612 - RESUME_REWIND_SECONDS);
+    expect(resumeSecondsFor(tracked, 4)).toBe(0);
+    expect(resumeSecondsFor({ ...tracked, positionSeconds: 0 }, 3)).toBe(0);
+    expect(resumeSecondsFor({ ...tracked, positionSeconds: 2 }, 3)).toBe(0);
   });
 
   it("calcula el porcentaje reproducido sin salirse del rango", () => {
@@ -76,6 +94,7 @@ describe("sesión de reproducción", () => {
         title: "Big Buck Bunny",
         startSeconds: 0,
         profile: "standard",
+        borderless: false,
         context: null,
       }),
     ).rejects.toThrow(/app de escritorio/);
