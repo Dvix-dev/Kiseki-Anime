@@ -38,7 +38,7 @@
 - Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad, preferencias de audio y subtítulos y orientación de pantalla guardados en SQLite.
 - Comprobación de actualizaciones contra las releases públicas de GitHub al arrancar, con aviso de novedades una vez por versión; ambas opciones se desactivan en Ajustes.
 - Cliente de AniSkip y umbral de finalización del 85% listos en el backend.
-- Motor mpv controlado por IPC: la app abre su propio canal, lee posición, duración y pausa en vivo y ofrece una barra con pausa, salto de ±10 s y detener.
+- Motor mpv controlado por IPC: la app abre su propio canal, lee posición, duración, pausa y pistas en vivo, y ofrece una barra con pausa, salto de ±10 s, cambio de audio y subtítulos, y detener.
 
 **Pendiente**
 
@@ -141,7 +141,7 @@ Al importar la biblioteca, cada título se concilia por fecha de modificación: 
 
 El gestor de extensiones instala manifiestos `manifest.json` desde una URL o una ruta local, los valida y los guarda en SQLite. Cada extensión declara sus idiomas y capacidades (`search`, `anime-info`, `episodes`, `stream-sources`) y resuelve el contrato por HTTP; el núcleo no incluye ninguna fuente de contenido. El formato del manifiesto y el protocolo están documentados en [docs/extensions.md](./docs/extensions.md); el backend incluye además un `MockProvider` con *Big Buck Bunny* para validar el contrato sin servicios externos. El explorador de extensiones busca dentro de una extensión activa, lista sus episodios y abre la fuente elegida en el reproductor externo configurado. Para probarlo sin servicios externos, `examples/mock-extension` incluye un manifiesto y un servidor local con *Big Buck Bunny* (consulta [docs/extensions.md](./docs/extensions.md)).
 
-Las preferencias de audio (doblaje, original o inglés) y de subtítulos se guardan en SQLite y se envían a la extensión al resolver fuentes; dentro de cada fuente se elige la primera pista que coincida con los idiomas preferidos.
+Las preferencias de audio (doblaje, original o inglés) y de subtítulos se guardan en SQLite y se envían a la extensión al resolver fuentes; dentro de cada fuente se elige la primera pista que coincida con los idiomas preferidos. Durante la reproducción, la barra lee las pistas reales del archivo y permite cambiar la de audio o activar y desactivar los subtítulos.
 
 El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y expone un umbral de finalización del 85% para el auto-tracking. El botón de salto y el marcado automático se conectarán al motor de reproducción cuando mpv esté controlado por IPC.
 
