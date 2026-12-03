@@ -95,7 +95,7 @@ pnpm tauri dev
 pnpm tauri build
 ```
 
-En Windows, `pnpm tauri build` deja el instalador `.msi` y el `.exe` (NSIS) en `src-tauri/target/release/bundle/`. El workflow `Desktop Bundles` (`.github/workflows/desktop-bundles.yml`) compila MSI/NSIS, AppImage/DEB y DMG bajo demanda y al publicar un tag `v*`, y los adjunta como artefactos. Los DMG se generan sin firmar ni notarizar, así que macOS pedirá confirmación al abrirlos. Android requiere configurar Tauri mobile y el SDK/NDK.
+En Windows, `pnpm tauri build` deja el instalador `.msi` y el `.exe` (NSIS) en `src-tauri/target/release/bundle/`. El workflow `Desktop Bundles` (`.github/workflows/desktop-bundles.yml`) compila MSI/NSIS, AppImage/DEB y DMG bajo demanda y al publicar un tag `v*`, y los adjunta como artefactos. Los DMG se generan sin firmar ni notarizar, así que macOS pedirá confirmación al abrirlos. El workflow `Android Bundle` instala el SDK/NDK, genera el proyecto con `tauri android init` y compila un APK universal de depuración; un APK/AAB de release firmado y la prueba en dispositivo siguen pendientes.
 
 Para conectar tu cuenta de AniList, rellena `ANILIST_CLIENT_ID` y `ANILIST_CLIENT_SECRET` en `.env` y registra en AniList la redirect URI exacta de `ANILIST_REDIRECT_URI` (`http://127.0.0.1:1421/auth/anilist/callback` por defecto). El token se guarda solo en la base SQLite local.
 
