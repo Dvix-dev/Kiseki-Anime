@@ -17,6 +17,9 @@ import {
   fetchLanguagePreferences,
   type LanguagePreferences,
 } from "../services/languages";
+import { fetchPlaybackProfile } from "../services/player";
+import { PLAYER_STARTED_EVENT, startPlayback } from "../services/playerSession";
+import { Icon } from "./Icon";
 
 function describeError(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
@@ -176,6 +179,43 @@ export function ExtensionBrowserCard() {
     }
   };
 
+  const playSource = async (source: ExtensionStreamSource) => {
+    if (!playerPath) {
+      setError("Configura el reproductor externo en Ajustes para reproducir.");
+      return;
+    }
+
+    if (!selected || !episode) {
+      return;
+    }
+
+    setError(null);
+    setMessage(null);
+
+    const subtitleUrl =
+      source.subtitles.find((track) => languages.subtitles.some((code) => code === track.language))
+        ?.url ??
+      source.subtitles[0]?.url ??
+      null;
+
+    try {
+      const profile = await fetchPlaybackProfile();
+
+      await startPlayback(playerPath, {
+        url: source.url,
+        subtitleUrl,
+        title: `${selected.title} · Episodio ${episode.number}`,
+        startSeconds: 0,
+        profile,
+      });
+
+      window.dispatchEvent(new Event(PLAYER_STARTED_EVENT));
+      setMessage(`Reproduciendo ${source.quality} en Kiseki (mpv).`);
+    } catch (cause) {
+      setError(describeError(cause));
+    }
+  };
+
   return (
     <section className="card space-y-4">
       <h2 className="card-title">Explorar extensiones</h2>
@@ -305,14 +345,25 @@ export function ExtensionBrowserCard() {
                           ? ` · ${source.subtitles.length} subtítulo(s)`
                           : ""}
                       </span>
-                      <button
-                        type="button"
-                        className="rounded-lg border border-oled-border px-3 py-1 text-xs text-slate-300 disabled:opacity-40"
-                        disabled={playerPath === null}
-                        onClick={() => void openSource(source)}
-                      >
-                        Abrir en reproductor externo
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-xs"
+                          disabled={playerPath === null}
+                          onClick={() => void playSource(source)}
+                        >
+                          <Icon name="play" className="h-3 w-3" />
+                          Reproducir
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-xs"
+                          disabled={playerPath === null}
+                          onClick={() => void openSource(source)}
+                        >
+                          Reproductor externo
+                        </button>
+                      </div>
                     </li>
                   ))}
                 </ul>

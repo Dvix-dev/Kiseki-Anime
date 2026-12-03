@@ -8,6 +8,9 @@ export type IconName =
   | "settings"
   | "search"
   | "play"
+  | "pause"
+  | "rewind"
+  | "forward"
   | "close"
   | "star"
   | "refresh"
@@ -61,6 +64,19 @@ const ICONS: Record<IconName, ReactNode> = {
     </>
   ),
   play: <path d="m9.5 6.5 8.5 5.5-8.5 5.5z" />,
+  pause: <path d="M9.5 6v12M14.5 6v12" />,
+  rewind: (
+    <>
+      <path d="m10.5 6-7 6 7 6z" />
+      <path d="m19 6-7 6 7 6z" />
+    </>
+  ),
+  forward: (
+    <>
+      <path d="m13.5 6 7 6-7 6z" />
+      <path d="m5 6 7 6-7 6z" />
+    </>
+  ),
   close: <path d="m6 6 12 12M18 6 6 18" />,
   star: <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.5 9.7l5.9-.9z" />,
   refresh: (

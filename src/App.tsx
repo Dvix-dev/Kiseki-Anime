@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "./components/AppShell";
 import { AnimeDetail } from "./components/AnimeDetail";
+import { PlayerBar } from "./components/PlayerBar";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { ExtensionsPage } from "./pages/ExtensionsPage";
 import { HomePage } from "./pages/HomePage";
@@ -91,6 +92,7 @@ export default function App() {
 
       {selectedAnime === null ? null : <AnimeDetail animeId={selectedAnime} onClose={closeAnime} />}
 
+      <PlayerBar />
       <UpdateDialog />
     </AppShell>
   );
