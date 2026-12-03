@@ -16,12 +16,34 @@
 
 ### Características Principales
 
-* **🎨 Calidad Visual "Next-Level" (PC):** Motor nativo basado en `libmpv` con perfiles en un clic para reescalado **4K (Anime4K)** e interpolación a **60fps** en tiempo real, totalmente gratis y sin depender de software externo.
+* **🎨 Calidad Visual "Next-Level" (PC) — en desarrollo:** El objetivo es un motor nativo basado en `libmpv` con perfiles en un clic para reescalado **4K (Anime4K)** e interpolación a **60fps** en tiempo real. Hoy la app guarda el perfil elegido, pero todavía no incluye el motor de reproducción.
 * **🔄 Sincronización Total:** Integración bidireccional con **AniList** y **MyAnimeList (MAL)**. Guarda el episodio y el segundo exacto en tu base de datos local SQLite, con soporte offline y sincronización automática al recuperar conexión.
-* **📱 Experiencia Móvil Fluida:** Interfaz adaptada a pantallas táctiles con soporte nativo para delegar la reproducción a **reproductores externos** (SVPlayer, MPV-Android, VLC, MX Player, mpv∞) manteniendo el tracking sincronizado.
+* **📱 Experiencia Móvil Fluida — en desarrollo:** La interfaz ya se adapta a pantallas táctiles con barra inferior; la delegación de la reproducción a **reproductores externos** (SVPlayer, MPV-Android, VLC, MX Player, mpv∞) y la captura de retorno están en el roadmap.
 * **🧩 Sistema de Extensiones Agnóstico:** El núcleo de Kiseki no aloja ni incluye contenido. Funciona mediante un contrato estándar de plugins externos que el usuario gestiona de forma independiente.
 * **⚡ Ultraligero:** Construido con **Tauri v2** y **Rust**, consumiendo una fracción de la memoria RAM que requieren los clientes basados en Electron.
-* **⏭️ Comodidad Real:** Detección automática de intros/outros vía **AniSkip**, soporte para múltiples pistas de audio/subtítulos (ASS/SRT) y modo oscuro OLED.
+* **⏭️ Comodidad Real:** Cliente de **AniSkip** y preferencias de audio (doblaje, original o inglés) y subtítulos ya persistidas; el botón de saltar intro/outro y la elección de pista llegarán con el motor de reproducción. Incluye modo oscuro OLED.
+
+---
+
+## 📌 Estado de implementación
+
+**Ya funciona**
+
+- Tracking bidireccional con AniList y MyAnimeList, cola offline persistente y reintentos automáticos.
+- Biblioteca personal con filtros, buscador global, ficha de detalle y sección «En emisión».
+- Gestor de extensiones (instalar, activar, actualizar y eliminar) y explorador que busca, lista episodios y abre la fuente en el reproductor externo de escritorio. `examples/mock-extension` permite probar el flujo completo.
+- Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad y preferencias de audio y subtítulos guardados en SQLite.
+- Cliente de AniSkip y umbral de finalización del 85% listos en el backend.
+
+**Pendiente**
+
+- Motor `libmpv`: reproducción integrada, shaders Anime4K, 4K/60fps, selección de pista por episodio, botón de saltar intro/outro y auto-tracking desde el reproductor.
+- Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie.
+- Reproductor nativo e Intents/URL Schemes en móvil, con captura de retorno.
+- Instaladores oficiales y medición de consumo de RAM y arranque en frío.
+- Guía de optimización definitiva y release `v1.0.0`.
+
+La aplicación compila y se ejecuta sin `libmpv`; esa dependencia solo será necesaria al integrar el motor nativo.
 
 ---
 
@@ -37,7 +59,7 @@
 
 ## 🎯 Guía de Optimización Visual
 
-Kiseki Anime incluye mejoras visuales integradas de serie: el perfil **Kiseki Ultra** combina Anime4K con la interpolación de MPV para lograr 4K y 60fps sin software de pago. Para el resto de configuraciones recomendadas (Magpie, VapourSynth + RIFE, Lossless Scaling, SVPlayer, mpv-android), consulta la [guía de optimización visual](./docs/optimization.md).
+El perfil **Kiseki Ultra** combinará Anime4K con la interpolación de MPV para lograr 4K y 60fps sin software de pago cuando se integre el motor de reproducción; hoy el perfil solo se guarda. Mientras tanto, la [guía de optimización visual](./docs/optimization.md) recoge las alternativas externas recomendadas (Magpie, VapourSynth + RIFE, Lossless Scaling, SVPlayer, mpv-android).
 
 ---
 
@@ -49,7 +71,7 @@ Kiseki Anime incluye mejoras visuales integradas de serie: el perfil **Kiseki Ul
 * [`pnpm`](https://pnpm.io/) 10+ como gestor de paquetes
 * [Rust](https://www.rust-lang.org/) (v1.77+) con los componentes `rustfmt` y `clippy` (`rustup component add rustfmt clippy`)
 * Dependencias del sistema para [Tauri v2](https://v2.tauri.app/start/prerequisites/)
-* `libmpv` instalado en tu sistema (para compilar el reproductor de escritorio)
+* `libmpv` instalado en tu sistema (solo necesario cuando se integre el motor nativo; la compilación actual no lo enlaza)
 
 ### Instalación rápida
 
