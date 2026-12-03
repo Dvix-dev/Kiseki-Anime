@@ -20,7 +20,7 @@ import {
 export interface TrackingProvider {
   id: "anilist" | "mal";
   label: string;
-  /** Variables de entorno que el usuario debe rellenar en `.env`. */
+  /** Credenciales que el usuario debe configurar en Ajustes (o en `.env`). */
   configHint: string;
   fetchStatus(): Promise<TrackingStatus>;
   fetchViewer(): Promise<TrackingViewer | null>;
@@ -32,7 +32,7 @@ export interface TrackingProvider {
 export const ANILIST_PROVIDER: TrackingProvider = {
   id: "anilist",
   label: "AniList",
-  configHint: "ANILIST_CLIENT_ID, ANILIST_CLIENT_SECRET y ANILIST_REDIRECT_URI",
+  configHint: "Client ID, Client Secret y redirect URI de AniList",
   fetchStatus: fetchAniListStatus,
   fetchViewer: fetchAniListViewer,
   connect: connectAniList,
@@ -43,7 +43,7 @@ export const ANILIST_PROVIDER: TrackingProvider = {
 export const MAL_PROVIDER: TrackingProvider = {
   id: "mal",
   label: "MyAnimeList",
-  configHint: "MAL_CLIENT_ID, MAL_CLIENT_SECRET y MAL_REDIRECT_URI",
+  configHint: "Client ID, Client Secret y redirect URI de MyAnimeList",
   fetchStatus: fetchMalStatus,
   fetchViewer: fetchMalViewer,
   connect: connectMal,

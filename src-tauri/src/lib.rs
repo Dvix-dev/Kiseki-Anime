@@ -15,6 +15,7 @@ use serde::Serialize;
 use tauri::{Manager, State};
 
 pub mod auth;
+pub mod credentials;
 pub mod db;
 pub mod extensions;
 pub mod player;
@@ -25,6 +26,7 @@ pub mod updates;
 
 use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
+use credentials::{CredentialInput, CredentialView};
 use db::backup::{
     automatic_backup, automatic_backups_enabled, export_backup, import_backup, BackupSummary,
     AUTOMATIC_BACKUP_SETTING,
@@ -118,6 +120,30 @@ where
     .map_err(|error| error.to_string())?
 }
 
+fn anilist_oauth(database: &Database) -> Result<AniListOAuth, auth::AuthError> {
+    let credentials = credentials::effective(database, PROVIDER_ANILIST)
+        .map_err(|_| auth::AuthError::MissingConfig("ANILIST_CLIENT_ID"))?
+        .ok_or(auth::AuthError::MissingConfig("ANILIST_CLIENT_SECRET"))?;
+
+    AniListOAuth::new(
+        credentials.client_id,
+        credentials.client_secret,
+        credentials.redirect_uri,
+    )
+}
+
+fn mal_oauth(database: &Database) -> Result<MalOAuth, auth::AuthError> {
+    let credentials = credentials::effective(database, PROVIDER_MAL)
+        .map_err(|_| auth::AuthError::MissingConfig("MAL_CLIENT_ID"))?
+        .ok_or(auth::AuthError::MissingConfig("MAL_CLIENT_SECRET"))?;
+
+    MalOAuth::new(
+        credentials.client_id,
+        credentials.client_secret,
+        credentials.redirect_uri,
+    )
+}
+
 fn lock_db(state: &AppState) -> Result<std::sync::MutexGuard<'_, Database>, String> {
     state
         .db
@@ -139,7 +165,7 @@ fn status(database: &Database, provider: &str, configured: bool) -> Result<AuthS
 
 /// Vacía la cola pendiente de AniList sin volver a encolar el progreso local.
 fn flush_pending(database: &Database) -> Result<SyncOutcome, String> {
-    let oauth = AniListOAuth::from_env().ok();
+    let oauth = anilist_oauth(database).ok();
 
     sync::push_pending(database, oauth.as_ref(), &AniListClient::new())
         .map_err(|error| error.to_string())
@@ -147,7 +173,7 @@ fn flush_pending(database: &Database) -> Result<SyncOutcome, String> {
 
 /// Vacía la cola pendiente de MyAnimeList sin volver a encolar el progreso local.
 fn flush_mal_pending(database: &Database) -> Result<SyncOutcome, String> {
-    let oauth = MalOAuth::from_env().ok();
+    let oauth = mal_oauth(database).ok();
 
     sync::push_mal_pending(database, oauth.as_ref(), &MalClient::new())
         .map_err(|error| error.to_string())
@@ -242,14 +268,17 @@ fn anilist_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, String>
     status(
         &database,
         PROVIDER_ANILIST,
-        AniListOAuth::from_env().is_ok(),
+        anilist_oauth(&database).is_ok(),
     )
 }
 
 /// Inicia el flujo OAuth2 de AniList y guarda el token obtenido.
 #[tauri::command]
 async fn anilist_connect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
-    let oauth = AniListOAuth::from_env().map_err(|error| error.to_string())?;
+    let oauth = {
+        let database = lock_db(&state)?;
+        anilist_oauth(&database).map_err(|error| error.to_string())?
+    };
 
     let token = tauri::async_runtime::spawn_blocking(move || auth::connect(&oauth, LOGIN_TIMEOUT))
         .await
@@ -274,7 +303,7 @@ async fn anilist_viewer(state: State<'_, AppState>) -> Result<Option<Viewer>, St
             .lock()
             .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
 
-        let oauth = AniListOAuth::from_env().ok();
+        let oauth = anilist_oauth(&database).ok();
 
         match tracking::anilist::connected_viewer(&database, oauth.as_ref(), &AniListClient::new())
         {
@@ -301,7 +330,7 @@ async fn anilist_sync_progress(state: State<'_, AppState>) -> Result<SyncOutcome
             .enqueue_local_progress(PROVIDER_ANILIST)
             .map_err(|error| error.to_string())?;
 
-        let oauth = AniListOAuth::from_env().ok();
+        let oauth = anilist_oauth(&database).ok();
 
         sync::push_pending(&database, oauth.as_ref(), &AniListClient::new())
             .map_err(|error| error.to_string())
@@ -320,7 +349,7 @@ async fn anilist_pull_list(state: State<'_, AppState>) -> Result<PullOutcome, St
             .lock()
             .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
 
-        let oauth = AniListOAuth::from_env().ok();
+        let oauth = anilist_oauth(&database).ok();
 
         sync::pull_library(&database, oauth.as_ref(), &AniListClient::new())
             .map_err(|error| error.to_string())
@@ -408,7 +437,7 @@ fn anilist_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> 
     status(
         &database,
         PROVIDER_ANILIST,
-        AniListOAuth::from_env().is_ok(),
+        anilist_oauth(&database).is_ok(),
     )
 }
 
@@ -416,13 +445,16 @@ fn anilist_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> 
 #[tauri::command]
 fn mal_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, String> {
     let database = lock_db(&state)?;
-    status(&database, PROVIDER_MAL, MalOAuth::from_env().is_ok())
+    status(&database, PROVIDER_MAL, mal_oauth(&database).is_ok())
 }
 
 /// Inicia el flujo OAuth2 de MyAnimeList y guarda el token obtenido.
 #[tauri::command]
 async fn mal_connect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
-    let oauth = MalOAuth::from_env().map_err(|error| error.to_string())?;
+    let oauth = {
+        let database = lock_db(&state)?;
+        mal_oauth(&database).map_err(|error| error.to_string())?
+    };
 
     let token =
         tauri::async_runtime::spawn_blocking(move || auth::mal::connect(&oauth, LOGIN_TIMEOUT))
@@ -448,7 +480,7 @@ async fn mal_viewer(state: State<'_, AppState>) -> Result<Option<Viewer>, String
             .lock()
             .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
 
-        let oauth = MalOAuth::from_env().ok();
+        let oauth = mal_oauth(&database).ok();
 
         match tracking::mal::connected_viewer(&database, oauth.as_ref(), &MalClient::new()) {
             Ok(viewer) => Ok(Some(Viewer {
@@ -478,7 +510,7 @@ async fn mal_sync_progress(state: State<'_, AppState>) -> Result<SyncOutcome, St
             .enqueue_local_progress(PROVIDER_MAL)
             .map_err(|error| error.to_string())?;
 
-        let oauth = MalOAuth::from_env().ok();
+        let oauth = mal_oauth(&database).ok();
 
         sync::push_mal_pending(&database, oauth.as_ref(), &MalClient::new())
             .map_err(|error| error.to_string())
@@ -497,7 +529,7 @@ async fn mal_pull_list(state: State<'_, AppState>) -> Result<PullOutcome, String
             .lock()
             .map_err(|_| "el estado de la base de datos está bloqueado".to_string())?;
 
-        let oauth = MalOAuth::from_env().ok();
+        let oauth = mal_oauth(&database).ok();
 
         sync::pull_mal_library(&database, oauth.as_ref(), &MalClient::new())
             .map_err(|error| error.to_string())
@@ -540,7 +572,7 @@ fn mal_disconnect(state: State<'_, AppState>) -> Result<AuthStatus, String> {
         .delete_token(PROVIDER_MAL)
         .map_err(|error| error.to_string())?;
 
-    status(&database, PROVIDER_MAL, MalOAuth::from_env().is_ok())
+    status(&database, PROVIDER_MAL, mal_oauth(&database).is_ok())
 }
 
 /// Perfil de calidad visual guardado, o el recomendado por defecto.
@@ -677,6 +709,38 @@ fn mark_release_seen(state: State<'_, AppState>, version: String) -> Result<(), 
 #[tauri::command]
 fn open_release_page() -> Result<(), String> {
     open::that(RELEASES_URL).map_err(|error| error.to_string())
+}
+
+/// Credenciales OAuth guardadas de un proveedor, sin el secreto.
+#[tauri::command]
+fn tracking_credentials(
+    state: State<'_, AppState>,
+    provider: String,
+) -> Result<CredentialView, String> {
+    let database = lock_db(&state)?;
+
+    credentials::view(&database, &provider).map_err(|error| error.to_string())
+}
+
+/// Guarda las credenciales de un proveedor y descarta el token si cambian.
+#[tauri::command]
+fn set_tracking_credentials(
+    state: State<'_, AppState>,
+    provider: String,
+    input: CredentialInput,
+) -> Result<CredentialView, String> {
+    let database = lock_db(&state)?;
+    let previous = credentials::view(&database, &provider).map_err(|error| error.to_string())?;
+    let saved =
+        credentials::save(&database, &provider, input).map_err(|error| error.to_string())?;
+
+    if previous.client_id != saved.client_id {
+        database
+            .delete_token(&provider)
+            .map_err(|error| error.to_string())?;
+    }
+
+    Ok(saved)
 }
 
 /// Busca títulos dentro de una extensión activa.
@@ -957,6 +1021,8 @@ pub fn run() {
             check_for_updates,
             mark_release_seen,
             open_release_page,
+            tracking_credentials,
+            set_tracking_credentials,
             backup_export,
             backup_import,
             automatic_backup_enabled,

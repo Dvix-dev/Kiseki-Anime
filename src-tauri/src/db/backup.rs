@@ -147,7 +147,11 @@ pub fn export_backup(
     let backup = Backup {
         version: BACKUP_VERSION,
         exported_at: unix_now(),
-        settings: database.list_settings()?,
+        settings: database
+            .list_settings()?
+            .into_iter()
+            .filter(|(key, _)| !crate::credentials::is_secret_setting(key))
+            .collect(),
         progress: database.list_progress()?,
         extensions: database
             .list_extensions()?
@@ -186,8 +190,15 @@ pub fn import_backup(
         return Err(BackupError::UnsupportedVersion(backup.version));
     }
 
+    let mut imported_settings = 0;
+
     for (key, value) in &backup.settings {
+        if crate::credentials::is_secret_setting(key) {
+            continue;
+        }
+
         database.set_setting(key, value)?;
+        imported_settings += 1;
     }
 
     for progress in &backup.progress {
@@ -199,7 +210,7 @@ pub fn import_backup(
     }
 
     Ok(BackupSummary {
-        settings: backup.settings.len(),
+        settings: imported_settings,
         progress: backup.progress.len(),
         extensions: backup.extensions.len(),
     })
