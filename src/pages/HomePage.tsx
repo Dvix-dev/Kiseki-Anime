@@ -13,6 +13,7 @@ import { LanguageCard } from "../components/LanguageCard";
 import { PersonalLibrary } from "../components/PersonalLibrary";
 import { PlaybackProfileCard } from "../components/PlaybackProfileCard";
 import { ThemeCard } from "../components/ThemeCard";
+import { UpdateCard } from "../components/UpdateCard";
 import { TrackingCard } from "../components/TrackingCard";
 import { APP_METADATA, STACK_LAYERS } from "../config";
 import { TRACKING_PROVIDERS } from "../services/tracking";
@@ -62,6 +63,7 @@ export function HomePage() {
         <ThemeCard />
         <DeviceCard />
         <ExternalPlayerCard />
+        <UpdateCard />
       </div>
 
       <BackupCard />

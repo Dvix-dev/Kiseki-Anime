@@ -6,6 +6,7 @@
 //! - [`player`]: motor de reproducción (libmpv y shaders Anime4K).
 //! - [`db`]: capa de persistencia local (SQLite).
 //! - [`extensions`]: motor agnóstico de extensiones externas.
+//! - [`updates`]: comprobación de actualizaciones contra las releases de GitHub.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -20,6 +21,7 @@ pub mod player;
 pub mod settings;
 pub mod sync;
 pub mod tracking;
+pub mod updates;
 
 use auth::mal::{MalOAuth, PROVIDER_MAL};
 use auth::{AniListOAuth, PROVIDER_ANILIST};
@@ -42,6 +44,10 @@ use tracking::anilist::{
     AniListClient, MediaDetail, MediaSummary, SearchFilters, TrackingError, Viewer,
 };
 use tracking::mal::MalClient;
+use updates::{
+    mark_release_seen as store_seen_version, UpdateChecker, UpdateInfo, UpdatePreferences,
+    RELEASES_URL,
+};
 
 /// Nombre visible de la aplicación.
 pub const APP_NAME: &str = "Kiseki Anime";
@@ -629,6 +635,50 @@ fn set_theme_preferences(
         .map_err(|error| error.to_string())
 }
 
+/// Preferencias de actualizaciones guardadas.
+#[tauri::command]
+fn update_preferences(state: State<'_, AppState>) -> Result<UpdatePreferences, String> {
+    let database = lock_db(&state)?;
+
+    UpdatePreferences::load(&database).map_err(|error| error.to_string())
+}
+
+/// Guarda las opciones de comprobación de actualizaciones.
+#[tauri::command]
+fn set_update_preferences(
+    state: State<'_, AppState>,
+    preferences: UpdatePreferences,
+) -> Result<UpdatePreferences, String> {
+    let database = lock_db(&state)?;
+
+    preferences
+        .save(&database)
+        .map_err(|error| error.to_string())
+}
+
+/// Consulta la última release publicada en GitHub.
+#[tauri::command]
+async fn check_for_updates() -> Result<Option<UpdateInfo>, String> {
+    tauri::async_runtime::spawn_blocking(move || UpdateChecker::new().check(APP_VERSION))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| error.to_string())
+}
+
+/// Marca una versión como vista para no repetir sus novedades.
+#[tauri::command]
+fn mark_release_seen(state: State<'_, AppState>, version: String) -> Result<(), String> {
+    let database = lock_db(&state)?;
+
+    store_seen_version(&database, &version).map_err(|error| error.to_string())
+}
+
+/// Abre la última release en el navegador del sistema.
+#[tauri::command]
+fn open_release_page() -> Result<(), String> {
+    open::that(RELEASES_URL).map_err(|error| error.to_string())
+}
+
 /// Busca títulos dentro de una extensión activa.
 #[tauri::command]
 async fn extension_search(
@@ -902,6 +952,11 @@ pub fn run() {
             set_language_preferences,
             theme_preferences,
             set_theme_preferences,
+            update_preferences,
+            set_update_preferences,
+            check_for_updates,
+            mark_release_seen,
+            open_release_page,
             backup_export,
             backup_import,
             automatic_backup_enabled,

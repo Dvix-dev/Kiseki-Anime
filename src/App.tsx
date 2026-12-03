@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { AppShell } from "./components/AppShell";
 import { HomePage } from "./pages/HomePage";
+import { UpdateDialog } from "./components/UpdateDialog";
 import { applyOrientation, fetchOrientationPreference } from "./services/orientation";
 import { applyThemePreferences, fetchThemePreferences } from "./services/theme";
 
@@ -45,6 +46,7 @@ export default function App() {
   return (
     <AppShell>
       <HomePage />
+      <UpdateDialog />
     </AppShell>
   );
 }
