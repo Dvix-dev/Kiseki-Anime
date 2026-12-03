@@ -183,7 +183,7 @@ fn search_without_text_sorts_by_popularity_and_omits_empty_filters() {
 #[test]
 fn detail_returns_synopsis_and_episode_metadata() {
     let payload = r#"{"data":{"Media":{
-        "id":21,"title":{"userPreferred":"Frieren"},
+        "id":21,"idMal":52991,"title":{"userPreferred":"Frieren"},
         "description":"Una maga <i>elfa</i>.<br>Viaja al norte.",
         "coverImage":{"large":"https://example.com/frieren.jpg"},
         "bannerImage":"https://example.com/frieren-banner.jpg",
@@ -205,6 +205,7 @@ fn detail_returns_synopsis_and_episode_metadata() {
         detail.banner_url.as_deref(),
         Some("https://example.com/frieren-banner.jpg")
     );
+    assert_eq!(detail.id_mal, Some(52991));
     assert_eq!(detail.episodes, Some(28));
     assert_eq!(detail.duration, Some(24));
     assert_eq!(detail.season_year, Some(2023));

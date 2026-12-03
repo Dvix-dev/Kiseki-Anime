@@ -28,7 +28,7 @@ const TRENDING_QUERY: &str = "query Trending { Page(page: 1, perPage: 20) { medi
 
 const SEARCH_QUERY: &str = "query Search($search: String, $genre: String, $year: Int, $format: MediaFormat, $status: MediaStatus, $sort: [MediaSort]) { Page(page: 1, perPage: 30) { media(search: $search, type: ANIME, genre: $genre, seasonYear: $year, format: $format, status: $status, sort: $sort) { id title { userPreferred } coverImage { large } episodes format status seasonYear averageScore } } }";
 
-const DETAIL_QUERY: &str = "query Detail($id: Int) { Media(id: $id, type: ANIME) { id title { userPreferred } description(asHtml: false) coverImage { large } bannerImage episodes duration format status seasonYear averageScore genres } }";
+const DETAIL_QUERY: &str = "query Detail($id: Int) { Media(id: $id, type: ANIME) { id idMal title { userPreferred } description(asHtml: false) coverImage { large } bannerImage episodes duration format status seasonYear averageScore genres } }";
 
 /// Entrada de la biblioteca del usuario ya normalizada.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -82,6 +82,9 @@ pub struct MediaSummary {
 pub struct MediaDetail {
     /// ID del anime en AniList.
     pub id: i64,
+    /// ID del anime en MyAnimeList, que usa AniSkip.
+    #[serde(default)]
+    pub id_mal: Option<i64>,
     /// Título preferido por el usuario.
     pub title: String,
     /// Sinopsis sin etiquetas HTML, si AniList la tiene.
@@ -539,6 +542,8 @@ fn clean_description(value: Option<String>) -> Option<String> {
 #[serde(rename_all = "camelCase")]
 struct MediaDetailNode {
     id: i64,
+    #[serde(default, rename = "idMal")]
+    id_mal: Option<i64>,
     #[serde(default)]
     title: Option<MediaTitle>,
     #[serde(default)]
@@ -573,6 +578,7 @@ impl MediaDetailNode {
 
         MediaDetail {
             id: self.id,
+            id_mal: self.id_mal,
             title,
             description: clean_description(self.description),
             cover_url: self.cover_image.and_then(|cover| cover.large),
