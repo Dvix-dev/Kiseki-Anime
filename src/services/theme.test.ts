@@ -10,8 +10,9 @@ import {
 } from "./theme";
 
 describe("preferencias visuales", () => {
-  it("parte de OLED con acento violeta fuera de Tauri", async () => {
+  it("parte de OLED con el azul del sistema fuera de Tauri", async () => {
     await expect(fetchThemePreferences()).resolves.toEqual(DEFAULT_THEME_PREFERENCES);
+    expect(DEFAULT_THEME_PREFERENCES.accent).toBe("blue");
   });
 
   it("rechaza guardar fuera de la app de escritorio", async () => {

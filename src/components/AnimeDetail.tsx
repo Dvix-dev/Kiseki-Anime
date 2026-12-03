@@ -114,7 +114,7 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
           detail.seasonYear === null ? null : String(detail.seasonYear),
           detail.episodes === null ? null : `${detail.episodes} episodios`,
           detail.duration === null ? null : `${detail.duration} min`,
-          detail.averageScore === null ? null : `★ ${detail.averageScore}`,
+          detail.averageScore === null ? null : `${detail.averageScore} puntos`,
           optionLabel(SEARCH_STATUSES, detail.status),
         ].filter((value) => value !== null);
 
@@ -126,7 +126,7 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
   return (
     <div
       role="presentation"
-      className="animate-fade fixed inset-0 z-40 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="animate-fade fixed inset-0 z-40 flex justify-end bg-black/60"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -138,32 +138,34 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="anime-detail-title"
-        className="animate-panel flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-oled-border/80 bg-oled-black"
+        className="animate-panel flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-white/10 bg-ink-900 shadow-2xl"
       >
-        <header className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-oled-border/60 bg-oled-black/85 px-4 py-3 backdrop-blur-xl md:px-6">
-          <div className="min-w-0">
-            <p className="eyebrow">Ficha del anime</p>
-            <h2 id="anime-detail-title" className="truncate text-sm font-semibold text-white">
-              {detail?.title ?? "Cargando ficha…"}
-            </h2>
-          </div>
+        <header className="material sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-white/10 px-5 py-2.5 md:px-7">
+          <p className="min-w-0 truncate text-[13px] text-slate-500">
+            {detail?.title ?? "Cargando ficha"}
+          </p>
 
-          <button type="button" className="btn btn-secondary btn-xs" onClick={onClose}>
-            <Icon name="close" className="h-3.5 w-3.5" />
-            Cerrar
+          <button
+            type="button"
+            aria-label="Cerrar la ficha"
+            title="Cerrar"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-slate-300 transition-colors hover:bg-white/15"
+            onClick={onClose}
+          >
+            <Icon name="close" className="h-4 w-4" />
           </button>
         </header>
 
-        <div className="space-y-6 p-4 md:p-6">
+        <div className="space-y-5 px-5 py-6 md:px-7 md:py-7">
           {error ? <p className="text-xs text-rose-400">{error}</p> : null}
 
           {loading ? (
-            <div className="space-y-4">
-              <div className="skeleton h-44 w-full md:h-56" />
-              <div className="flex gap-4">
+            <div className="space-y-5">
+              <div className="skeleton h-40 w-full md:h-52" />
+              <div className="flex gap-5">
                 <div className="skeleton h-44 w-28 shrink-0" />
                 <div className="flex-1 space-y-3">
-                  <div className="skeleton h-7 w-2/3" />
+                  <div className="skeleton h-8 w-2/3" />
                   <div className="skeleton h-4 w-1/2" />
                   <div className="skeleton h-4 w-1/3" />
                 </div>
@@ -173,95 +175,94 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
             <p className="text-sm text-slate-500">No se ha podido cargar la ficha del anime.</p>
           ) : (
             <>
-              <div className="relative h-44 overflow-hidden rounded-2xl border border-oled-border/80 bg-gradient-to-br from-kiseki-600/30 via-oled-raised to-oled-black md:h-56">
-                {detail.bannerUrl ? (
+              {detail.bannerUrl ? (
+                <div className="h-40 overflow-hidden rounded-lg md:h-52">
                   <img
                     src={detail.bannerUrl}
                     alt={`Cabecera de ${detail.title}`}
                     className="h-full w-full object-cover"
                   />
-                ) : null}
-                <div className="absolute inset-0 bg-gradient-to-t from-oled-black via-oled-black/20 to-transparent" />
-              </div>
+                </div>
+              ) : null}
 
-              <div className="flex flex-col gap-4 sm:flex-row">
+              <div className="flex flex-col gap-5 sm:flex-row">
                 {detail.coverUrl ? (
                   <img
                     src={detail.coverUrl}
                     alt={`Portada de ${detail.title}`}
-                    className="aspect-[2/3] w-28 shrink-0 rounded-xl border border-oled-border object-cover shadow-xl md:w-32"
+                    className="aspect-[2/3] w-28 shrink-0 rounded-lg object-cover md:w-32"
                   />
                 ) : null}
 
-                <div className="min-w-0 space-y-2">
-                  <h3 className="text-balance text-xl font-semibold text-white md:text-2xl">
+                <div className="min-w-0">
+                  <h2 id="anime-detail-title" className="headline text-balance">
                     {detail.title}
-                  </h3>
-                  <p className="text-xs text-slate-400">{meta.join(" · ")}</p>
+                  </h2>
+                  <p className="mt-3 text-[12px] text-slate-500">{meta.join(" · ")}</p>
                   {detail.genres.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {detail.genres.map((genre) => (
-                        <span key={genre} className="badge">
-                          {genre}
-                        </span>
-                      ))}
-                    </div>
+                    <p className="mt-2 text-[12px] text-slate-400">{detail.genres.join(", ")}</p>
                   ) : null}
                 </div>
               </div>
 
-              <div className="card space-y-3">
-                <h4 className="card-title">
-                  <Icon name="clock" className="h-3.5 w-3.5 text-kiseki-300" />
+              <section aria-labelledby="detail-progress" className="card">
+                <h3 id="detail-progress" className="card-title">
                   Tu progreso
-                </h4>
+                </h3>
 
                 {progress === null ? (
-                  <p className="text-sm text-slate-400">
+                  <p className="mt-2 text-[14px] text-slate-400">
                     Todavía no has guardado progreso de este título.
                   </p>
                 ) : (
-                  <>
-                    <p className="text-sm text-slate-300">
-                      {STATUS_LABELS[progress.status]} · Episodio {progress.episode} /{" "}
-                      {progress.totalEpisodes ?? detail.episodes ?? "?"}
-                      {progress.score === null ? "" : ` · ★ ${progress.score}`}
-                    </p>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className="mt-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-3">
+                      <p className="text-sm text-slate-300">
+                        {STATUS_LABELS[progress.status]} · Episodio {progress.episode} de{" "}
+                        {progress.totalEpisodes ?? detail.episodes ?? "?"}
+                      </p>
+                      {progress.score === null ? null : (
+                        <p className="numeric text-[15px] text-paper">{progress.score} puntos</p>
+                      )}
+                    </div>
+                    <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-white/15">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-kiseki-600 to-kiseki-300 transition-all"
-                        style={{ width: `${Math.max(watchedPercent, 2)}%` }}
+                        className="h-full rounded-full bg-accent-strong transition-[width] duration-500 ease-smooth"
+                        style={{ width: `${Math.max(watchedPercent, 1.5)}%` }}
                       />
                     </div>
-                  </>
+                  </div>
                 )}
-              </div>
+              </section>
 
               {detail.description ? (
-                <div className="space-y-2">
-                  <h4 className="card-title">Sinopsis</h4>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-slate-300">
+                <section aria-labelledby="detail-synopsis" className="card">
+                  <h3 id="detail-synopsis" className="card-title">
+                    Sinopsis
+                  </h3>
+                  <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed text-slate-300">
                     {detail.description}
                   </p>
-                </div>
+                </section>
               ) : null}
 
-              <div className="card space-y-3">
-                <h4 className="card-title">
-                  <Icon name="film" className="h-3.5 w-3.5 text-kiseki-300" />
+              <section aria-labelledby="detail-episodes" className="card">
+                <h3 id="detail-episodes" className="card-title">
                   Episodios
-                </h4>
+                </h3>
 
-                {actionError ? <p className="text-xs text-rose-400">{actionError}</p> : null}
-                {actionMessage ? <p className="text-xs text-emerald-400">{actionMessage}</p> : null}
+                {actionError ? <p className="mt-2 text-xs text-rose-400">{actionError}</p> : null}
+                {actionMessage ? (
+                  <p className="mt-2 text-xs text-emerald-400">{actionMessage}</p>
+                ) : null}
 
                 {detail.episodes === null ? (
-                  <p className="text-sm text-slate-500">
+                  <p className="mt-3 text-sm text-slate-500">
                     AniList todavía no anuncia cuántos episodios tendrá.
                   </p>
                 ) : (
                   <>
-                    <div className="grid max-h-64 grid-cols-6 gap-2 overflow-y-auto pr-1 sm:grid-cols-8 md:grid-cols-10">
+                    <div className="mt-3 grid max-h-64 grid-cols-6 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-8 md:grid-cols-10">
                       {Array.from({ length: detail.episodes }, (_, index) => index + 1).map(
                         (episode) => {
                           const watched = progress !== null && episode <= progress.episode;
@@ -273,10 +274,10 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
                               aria-label={`Marcar hasta el episodio ${episode} como visto`}
                               title={`Marcar hasta el episodio ${episode} como visto`}
                               disabled={!desktop || savingEpisode !== null}
-                              className={`rounded-lg border px-2 py-1.5 text-center text-xs transition-colors disabled:opacity-40 ${
+                              className={`numeric rounded-md py-1.5 text-center text-[13px] transition-colors disabled:opacity-40 ${
                                 watched
-                                  ? "border-kiseki-500/70 bg-kiseki-500/20 text-white"
-                                  : "border-oled-border bg-oled-raised text-slate-400 hover:border-slate-500 hover:text-white"
+                                  ? "bg-accent-strong text-white"
+                                  : "bg-ink-850 text-slate-300 hover:bg-ink-800"
                               }`}
                               onClick={() => void markEpisode(episode)}
                             >
@@ -286,14 +287,14 @@ export function AnimeDetail({ animeId, onClose }: AnimeDetailProps) {
                         },
                       )}
                     </div>
-                    <p className="text-xs text-slate-600">
+                    <p className="mt-3 text-[11px] text-slate-600">
                       {desktop
                         ? "Haz clic en un episodio para marcar hasta él como visto."
                         : "El progreso se guarda desde la app de escritorio."}
                     </p>
                   </>
                 )}
-              </div>
+              </section>
             </>
           )}
         </div>

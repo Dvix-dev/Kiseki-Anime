@@ -60,11 +60,11 @@ impl ThemeMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum AccentColor {
-    /// Violeta Kiseki (predeterminado).
+    /// Azul del sistema (predeterminado).
     #[default]
-    Violet,
-    /// Azul.
     Blue,
+    /// Violeta Kiseki.
+    Violet,
     /// Verde esmeralda.
     Emerald,
     /// Rosa.
@@ -76,8 +76,8 @@ pub enum AccentColor {
 impl AccentColor {
     /// Todos los colores, en el orden de la interfaz.
     pub const ALL: [Self; 5] = [
-        Self::Violet,
         Self::Blue,
+        Self::Violet,
         Self::Emerald,
         Self::Rose,
         Self::Amber,
@@ -86,8 +86,8 @@ impl AccentColor {
     /// Valor persistido en SQLite.
     pub const fn setting_value(self) -> &'static str {
         match self {
-            Self::Violet => "violet",
             Self::Blue => "blue",
+            Self::Violet => "violet",
             Self::Emerald => "emerald",
             Self::Rose => "rose",
             Self::Amber => "amber",
@@ -116,7 +116,7 @@ impl Default for ThemePreferences {
     fn default() -> Self {
         Self {
             theme: ThemeMode::Oled,
-            accent: AccentColor::Violet,
+            accent: AccentColor::Blue,
         }
     }
 }

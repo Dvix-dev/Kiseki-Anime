@@ -100,19 +100,17 @@ export function UpdateDialog() {
         role="dialog"
         aria-modal="true"
         aria-labelledby="update-dialog-title"
-        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-oled-border bg-oled-surface p-5 shadow-2xl"
+        className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-white/10 bg-ink-900 p-5 shadow-2xl"
       >
-        <p className="text-xs font-semibold uppercase tracking-widest text-kiseki-300">
-          Nueva versión {info.latestVersion}
-        </p>
-        <h2 id="update-dialog-title" className="mt-1 text-lg font-semibold text-white">
+        <p className="text-[11px] font-medium text-accent">Nueva versión {info.latestVersion}</p>
+        <h2 id="update-dialog-title" className="subhead mt-1">
           Novedades de Kiseki Anime
         </h2>
         <p className="mt-1 text-xs text-slate-500">
           Tienes la {info.currentVersion}. Esto es lo que cambia:
         </p>
 
-        <div className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg border border-oled-border bg-oled-black/60 p-3 text-sm text-slate-300">
+        <div className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md border border-line bg-ink-950 p-3 text-sm text-slate-300">
           {info.releaseNotes}
         </div>
 
@@ -136,14 +134,11 @@ export function UpdateDialog() {
 
         <button
           type="button"
-          className="mt-4 block w-full rounded-lg border border-kiseki-500/40 bg-kiseki-500/10 p-3 text-left text-xs text-slate-300 transition-colors hover:bg-kiseki-500/20"
+          className="mt-4 block w-full rounded-md border border-line p-3 text-left text-xs text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-300"
           onClick={goToSettings}
         >
           Puedes desactivar la comprobación de actualizaciones y estos avisos desde{" "}
-          <span className="font-semibold text-kiseki-300 underline underline-offset-2">
-            Ajustes
-          </span>
-          .
+          <span className="font-medium text-accent underline underline-offset-2">Ajustes</span>.
         </button>
       </div>
     </div>

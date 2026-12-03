@@ -17,8 +17,8 @@ export const THEME_MODES = [
 
 /** Colores de acento con sus valores `rgb` para las variables CSS. */
 export const ACCENT_COLORS = [
+  { id: "blue", label: "Azul", accent: "74 158 255", strong: "10 111 216" },
   { id: "violet", label: "Violeta", accent: "184 166 255", strong: "124 92 255" },
-  { id: "blue", label: "Azul", accent: "147 197 253", strong: "59 130 246" },
   { id: "emerald", label: "Esmeralda", accent: "110 231 183", strong: "16 185 129" },
   { id: "rose", label: "Rosa", accent: "253 164 175", strong: "244 63 94" },
   { id: "amber", label: "Ámbar", accent: "252 211 77", strong: "245 158 11" },
@@ -30,10 +30,10 @@ export interface ThemePreferences {
   accent: AccentColor;
 }
 
-/** Valores iniciales: OLED con acento violeta. */
+/** Valores iniciales: OLED con el azul del sistema. */
 export const DEFAULT_THEME_PREFERENCES: ThemePreferences = Object.freeze({
   theme: "oled",
-  accent: "violet",
+  accent: "blue",
 });
 
 function resolveThemeMode(mode: ThemeMode): "oled" | "dark" {

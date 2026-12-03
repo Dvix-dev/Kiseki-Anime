@@ -71,7 +71,7 @@ export function LanguageCard() {
       <h2 className="card-title">Audio y subtítulos</h2>
 
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-slate-600">Audio preferido</p>
+        <p className="field-label">Audio preferido</p>
         <div className="flex flex-wrap gap-2">
           {AUDIO_OPTIONS.map((option) => (
             <button
@@ -93,7 +93,7 @@ export function LanguageCard() {
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-slate-600">Subtítulos</p>
+        <p className="field-label">Subtítulos</p>
         <div className="flex flex-wrap gap-2">
           {SUBTITLE_OPTIONS.map((option) => {
             const selected = preferences.subtitles.includes(option.id);

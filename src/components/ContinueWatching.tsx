@@ -11,7 +11,6 @@ import {
   retryMalSync,
 } from "../services/library";
 import type { AnimeProgress } from "../types";
-import { STATUS_LABELS } from "../services/libraryFilters";
 
 type ImportSource = "anilist" | "mal";
 
@@ -20,13 +19,7 @@ const SOURCE_LABELS: Record<ImportSource, string> = {
   mal: "MyAnimeList",
 };
 
-function progressLabel(item: AnimeProgress): string {
-  const progress = `Episodio ${item.episode} / ${item.totalEpisodes ?? "?"}`;
-
-  return item.score === null ? progress : `${progress} · ★ ${item.score}`;
-}
-
-/** Lista "Seguir viendo" con el progreso local e importación desde los proveedores. */
+/** Sincronización: importar la lista del proveedor y vaciar los cambios pendientes. */
 export function ContinueWatching() {
   const desktop = isDesktopRuntime();
   const [items, setItems] = useState<AnimeProgress[] | null>(null);
@@ -138,53 +131,49 @@ export function ContinueWatching() {
   );
 
   return (
-    <section className="card space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="card-title">Seguir viendo</h2>
-        <div className="flex flex-wrap gap-2">
+    <section aria-labelledby="sync-title" className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <div>
+          <h2 id="sync-title" className="subhead">
+            Sincronización
+          </h2>
+          <p className="mt-1 text-[12px] text-slate-500">
+            Importa tu lista o reintenta los cambios que sigan en cola.
+          </p>
+        </div>
+
+        <div className="button-row">
           {(["anilist", "mal"] as const).map((source) => (
             <button
               key={source}
               type="button"
-              className="btn btn-secondary"
+              className="btn btn-secondary btn-xs"
               disabled={!desktop || importing !== null}
               onClick={() => void importLibrary(source)}
             >
-              {importing === source
-                ? "Importando…"
-                : `Importar de ${source === "anilist" ? "AniList" : "MAL"}`}
+              {importing === source ? "Importando…" : `Importar de ${SOURCE_LABELS[source]}`}
             </button>
           ))}
         </div>
       </div>
 
       {error ? <p className="text-xs text-rose-400">{error}</p> : null}
-      {message ? <p className="text-xs text-slate-500">{message}</p> : null}
-      {pending > 0 ? (
-        <p className="text-xs text-amber-400">
-          {pending} {pending === 1 ? "cambio pendiente" : "cambios pendientes"} de sincronizar.
-        </p>
-      ) : null}
+      {message ? <p className="text-[12px] text-slate-500">{message}</p> : null}
 
-      {items === null ? (
-        <p className="text-sm text-slate-500">Cargando biblioteca…</p>
-      ) : items.length === 0 ? (
-        <p className="text-sm text-slate-500">
-          Todavía no hay títulos. Conecta tu cuenta de AniList o MyAnimeList e importa tu lista.
-        </p>
-      ) : (
-        <ul className="divide-y divide-oled-border">
-          {items.map((item) => (
-            <li key={item.animeId} className="flex items-center justify-between gap-4 py-3">
-              <div>
-                <p className="text-sm text-white">{item.title}</p>
-                <p className="text-xs text-slate-500">{progressLabel(item)}</p>
-              </div>
-              <span className="badge">{STATUS_LABELS[item.status]}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-[12px] text-slate-500">
+        <span>
+          {items === null
+            ? "Cargando progreso…"
+            : `${items.length} ${items.length === 1 ? "título" : "títulos"} en local`}
+        </span>
+        {pending > 0 ? (
+          <span className="text-amber-400">
+            {pending} {pending === 1 ? "cambio pendiente" : "cambios pendientes"} de enviar
+          </span>
+        ) : (
+          <span>Sin cambios pendientes</span>
+        )}
+      </div>
     </section>
   );
 }

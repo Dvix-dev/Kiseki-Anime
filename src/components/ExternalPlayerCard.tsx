@@ -128,7 +128,7 @@ export function ExternalPlayerCard() {
       <h2 className="card-title">Reproductor externo</h2>
 
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-slate-600">Reproductor detectado</p>
+        <p className="field-label">Reproductor detectado</p>
         <div className="flex flex-wrap gap-2">
           {players.map((player) => (
             <button

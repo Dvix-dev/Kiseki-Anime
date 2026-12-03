@@ -95,7 +95,7 @@ export function ExtensionsCard() {
   return (
     <section className="card space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="card-title">Extensiones</h2>
+        <h2 className="card-title">Instaladas</h2>
         {items !== null && items.length > 0 ? (
           <p className="text-xs text-slate-500">
             {items.length} {items.length === 1 ? "instalada" : "instaladas"}

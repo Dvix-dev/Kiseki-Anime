@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { isDesktopRuntime } from "../services/auth";
 import { fetchAiringAnime, type AiringAnime } from "../services/catalog";
 import { AnimeGrid } from "./AnimeGrid";
-import { Icon } from "./Icon";
 
 interface AiringNowProps {
   onSelect?: (animeId: number) => void;
@@ -36,15 +35,19 @@ export function AiringNow({ onSelect }: AiringNowProps = {}) {
   }, []);
 
   return (
-    <section className="card space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="card-title">
-          <Icon name="sparkles" className="h-3.5 w-3.5 text-kiseki-300" />
-          En emisión
-        </h2>
+    <section aria-labelledby="airing-title" className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="airing-title" className="subhead">
+            En emisión
+          </h2>
+          <p className="mt-1 text-[12px] text-slate-500">
+            Catálogo público de AniList, ordenado por popularidad.
+          </p>
+        </div>
         {items !== null && items.length > 0 ? (
-          <p className="text-xs text-slate-500">
-            {items.length} {items.length === 1 ? "título" : "títulos"} · ordenados por popularidad
+          <p className="text-[12px] text-slate-500">
+            {items.length} {items.length === 1 ? "título" : "títulos"}
           </p>
         ) : null}
       </div>
@@ -54,7 +57,7 @@ export function AiringNow({ onSelect }: AiringNowProps = {}) {
       {!desktop ? (
         <p className="text-sm text-slate-500">El catálogo se carga desde la app de escritorio.</p>
       ) : items === null ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-5">
           {Array.from({ length: 5 }, (_, index) => (
             <div key={index} className="skeleton aspect-[2/3] w-full" />
           ))}

@@ -1,7 +1,4 @@
-import { Icon } from "./Icon";
-
-/** Anime listo para pintarse como portada. */
-export interface AnimePoster {
+interface AnimePoster {
   id: number;
   title: string;
   coverUrl: string | null;
@@ -13,10 +10,10 @@ interface AnimeGridProps {
   onSelect?: (animeId: number) => void;
 }
 
-/** Rejilla de portadas con degradado y acción al pasar el ratón. */
+/** Rejilla de portadas con la ficha tipográfica bajo la imagen. */
 export function AnimeGrid({ items, onSelect }: AnimeGridProps) {
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {items.map((item) => (
         <li key={item.id}>
           <button
@@ -24,33 +21,25 @@ export function AnimeGrid({ items, onSelect }: AnimeGridProps) {
             className="group block w-full text-left"
             onClick={() => onSelect?.(item.id)}
           >
-            <div className="relative overflow-hidden rounded-xl border border-oled-border/80 bg-oled-raised">
+            <div className="relative overflow-hidden rounded-md bg-ink-900">
               {item.coverUrl ? (
                 <img
                   src={item.coverUrl}
                   alt={`Portada de ${item.title}`}
                   loading="lazy"
-                  className="aspect-[2/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="aspect-[2/3] w-full object-cover transition-opacity duration-300 group-hover:opacity-85"
                 />
               ) : (
-                <div className="flex aspect-[2/3] w-full items-center justify-center text-xs text-slate-600">
+                <div className="flex aspect-[2/3] w-full items-center justify-center px-3 text-center text-[11px] text-slate-600">
                   Sin portada
                 </div>
               )}
-
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent opacity-85 transition-opacity group-hover:opacity-95" />
-
-              <span className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                <Icon name="play" className="h-3.5 w-3.5" />
-              </span>
-
-              <div className="absolute inset-x-0 bottom-0 space-y-1 p-3">
-                <p className="line-clamp-2 text-sm font-medium leading-snug text-white">
-                  {item.title}
-                </p>
-                <p className="text-[11px] text-slate-300">{item.subtitle}</p>
-              </div>
             </div>
+
+            <p className="mt-2 line-clamp-2 text-[13px] font-medium leading-snug text-paper transition-colors duration-150 group-hover:text-accent">
+              {item.title}
+            </p>
+            <p className="mt-0.5 text-[12px] text-slate-500">{item.subtitle}</p>
           </button>
         </li>
       ))}

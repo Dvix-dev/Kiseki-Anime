@@ -1,3 +1,4 @@
+import { ContinueWatching } from "../components/ContinueWatching";
 import { GlobalSearch } from "../components/GlobalSearch";
 import { PageHeader } from "../components/PageHeader";
 import { PersonalLibrary } from "../components/PersonalLibrary";
@@ -6,18 +7,18 @@ interface LibraryPageProps {
   onSelect: (animeId: number) => void;
 }
 
-/** Biblioteca: buscador del catálogo y progreso personal. */
+/** Biblioteca: progreso local, búsqueda en el catálogo y sincronización. */
 export function LibraryPage({ onSelect }: LibraryPageProps) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <PageHeader
-        eyebrow="Biblioteca"
-        title="Tu colección"
-        description="Busca en el catálogo y consulta los títulos que ya tienes en seguimiento."
+        title="Biblioteca"
+        description="Tu progreso guardado en local, la búsqueda en el catálogo y la sincronización con tus cuentas."
       />
 
-      <GlobalSearch onSelect={onSelect} />
       <PersonalLibrary onSelect={onSelect} />
+      <GlobalSearch onSelect={onSelect} />
+      <ContinueWatching />
     </div>
   );
 }

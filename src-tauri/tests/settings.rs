@@ -7,12 +7,12 @@ use kiseki_anime_lib::settings::{
 };
 
 #[test]
-fn defaults_to_oled_and_violet() {
+fn defaults_to_oled_and_blue() {
     let database = Database::open_in_memory().expect("base de datos");
     let preferences = ThemePreferences::load(&database).expect("preferencias");
 
     assert_eq!(preferences.theme, ThemeMode::Oled);
-    assert_eq!(preferences.accent, AccentColor::Violet);
+    assert_eq!(preferences.accent, AccentColor::Blue);
     assert_eq!(preferences, ThemePreferences::default());
 }
 
@@ -45,7 +45,7 @@ fn unknown_stored_values_fall_back_to_defaults() {
     let preferences = ThemePreferences::load(&database).expect("preferencias");
 
     assert_eq!(preferences.theme, ThemeMode::Oled);
-    assert_eq!(preferences.accent, AccentColor::Violet);
+    assert_eq!(preferences.accent, AccentColor::Blue);
 }
 
 #[test]

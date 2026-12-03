@@ -65,10 +65,10 @@ export function ThemeCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="card-title">Apariencia</h2>
+      <h2 className="card-title">Tema y acento</h2>
 
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-slate-600">Tema</p>
+        <p className="field-label">Tema</p>
         <div className="grid gap-2 sm:grid-cols-3">
           {THEME_MODES.map((mode) => {
             const selected = preferences.theme === mode.id;
@@ -79,10 +79,8 @@ export function ThemeCard() {
                 type="button"
                 aria-pressed={selected}
                 disabled={!desktop}
-                className={`flex flex-col gap-1 rounded-lg border p-3 text-left disabled:opacity-40 ${
-                  selected
-                    ? "border-kiseki-300 bg-kiseki-300/10"
-                    : "border-oled-border bg-oled-raised hover:border-slate-500"
+                className={`flex flex-col gap-1 rounded-md border p-3 text-left disabled:opacity-40 ${
+                  selected ? "border-accent bg-accent/5" : "border-line hover:border-slate-600"
                 }`}
                 onClick={() => void update({ ...preferences, theme: mode.id })}
               >
@@ -95,7 +93,7 @@ export function ThemeCard() {
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs uppercase tracking-widest text-slate-600">Color de acento</p>
+        <p className="field-label">Color de acento</p>
         <div className="flex flex-wrap gap-2">
           {ACCENT_COLORS.map((color) => {
             const selected = preferences.accent === color.id;
@@ -107,8 +105,8 @@ export function ThemeCard() {
                 aria-label={`Acento ${color.label}`}
                 aria-pressed={selected}
                 disabled={!desktop}
-                className={`h-9 w-9 rounded-full border-2 transition-transform hover:scale-110 disabled:opacity-40 ${
-                  selected ? "border-white" : "border-transparent"
+                className={`h-8 w-8 rounded-full border-2 transition-transform hover:scale-105 disabled:opacity-40 ${
+                  selected ? "border-paper" : "border-transparent"
                 }`}
                 style={{ backgroundColor: `rgb(${color.accent})` }}
                 onClick={() => void update({ ...preferences, accent: color.id })}

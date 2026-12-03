@@ -91,7 +91,7 @@ export function PlaybackProfileCard() {
 
       <p className="text-xs text-slate-600">
         {desktop
-          ? "El perfil se guarda en SQLite; el motor libmpv lo aplicará al reproducir."
+          ? "El perfil se guarda en SQLite y el motor mpv lo aplica al reproducir."
           : "El perfil se guarda desde la app de escritorio."}
       </p>
     </section>

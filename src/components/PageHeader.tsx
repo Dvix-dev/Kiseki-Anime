@@ -1,25 +1,29 @@
 import type { ReactNode } from "react";
 
 interface PageHeaderProps {
-  eyebrow: string;
   title: string;
   description: string;
+  meta?: ReactNode;
   actions?: ReactNode;
 }
 
-/** Cabecera común de cada página: sección, título, descripción y acciones. */
-export function PageHeader({ eyebrow, title, description, actions }: PageHeaderProps) {
+/** Cabecera de página: gran titular, descripción breve y acciones alineadas. */
+export function PageHeader({ title, description, meta, actions }: PageHeaderProps) {
   return (
-    <section className="flex flex-wrap items-end justify-between gap-4">
-      <div className="space-y-2">
-        <p className="eyebrow">{eyebrow}</p>
-        <h1 className="text-balance text-3xl font-semibold tracking-tight text-white md:text-4xl">
-          {title}
-        </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-slate-400">{description}</p>
-      </div>
+    <header>
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div className="min-w-0">
+          <h1 className="display text-balance">{title}</h1>
+          <p className="deck mt-1.5 max-w-xl">{description}</p>
+        </div>
 
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
-    </section>
+        {meta !== undefined || actions !== undefined ? (
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+            {meta}
+            {actions ? <div className="button-row">{actions}</div> : null}
+          </div>
+        ) : null}
+      </div>
+    </header>
   );
 }

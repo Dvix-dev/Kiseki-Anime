@@ -6,22 +6,25 @@
   :root {
     color-scheme: dark;
 
-    /* Superficies del tema OLED (predeterminado). */
-    --oled-black: 0 0 0;
-    --oled-surface: 10 10 12;
-    --oled-raised: 18 18 22;
-    --oled-border: 35 35 43;
+    /* Grises del sistema (oscuro). */
+    --ink-950: 0 0 0;
+    --ink-900: 28 28 30;
+    --ink-850: 44 44 46;
+    --ink-800: 58 58 60;
+    --line: 56 56 58;
 
-    /* Acento violeta Kiseki; la UI puede sobrescribirlo. */
-    --accent: 184 166 255;
-    --accent-strong: 124 92 255;
+    --paper: 255 255 255;
+    --accent: 74 158 255;
+    --accent-strong: 10 111 216;
+    --accent-ink: 255 255 255;
   }
 
   :root[data-theme="dark"] {
-    --oled-black: 9 9 11;
-    --oled-surface: 18 18 22;
-    --oled-raised: 28 28 34;
-    --oled-border: 47 47 58;
+    --ink-950: 28 28 30;
+    --ink-900: 44 44 46;
+    --ink-850: 58 58 60;
+    --ink-800: 72 72 74;
+    --line: 72 72 74;
   }
 
   html,
@@ -30,22 +33,28 @@
     height: 100%;
   }
 
+  html {
+    background-color: rgb(var(--ink-950));
+  }
+
   body {
-    @apply bg-oled-black font-sans text-slate-200 antialiased;
+    @apply bg-ink-950 font-sans text-paper antialiased;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background-color: rgb(var(--accent-strong) / 0.35);
-    color: white;
+    background-color: rgb(var(--accent) / 0.35);
+    color: rgb(var(--paper));
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--accent) / 0.7);
+    outline: 3px solid rgb(var(--accent) / 0.55);
     outline-offset: 2px;
   }
 
   * {
-    scrollbar-color: rgb(var(--oled-border)) transparent;
+    scrollbar-color: rgb(var(--ink-800)) transparent;
     scrollbar-width: thin;
   }
 
@@ -56,104 +65,188 @@
 
   *::-webkit-scrollbar-thumb {
     background-clip: content-box;
-    background-color: rgb(var(--oled-border));
+    background-color: rgb(var(--ink-800));
     border: 3px solid transparent;
     border-radius: 9999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: rgb(82 82 96);
+    background-color: rgb(99 99 102);
+  }
+
+  select {
+    color-scheme: dark;
   }
 }
 
 @layer components {
+  /* --- Tipografía del sistema, escala contenida --- */
+  .display {
+    font-size: clamp(2rem, 3.4vw, 2.125rem);
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    line-height: 1.14;
+  }
+
+  .headline {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.021em;
+    line-height: 1.18;
+  }
+
+  .subhead {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.014em;
+    line-height: 1.25;
+  }
+
+  .deck {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    color: rgb(174 174 178);
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* --- Superficies agrupadas --- */
   .card {
-    @apply relative rounded-2xl border border-oled-border/80 bg-oled-surface p-5;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.03),
-      0 24px 50px -42px rgb(0 0 0 / 0.95);
+    @apply relative border border-white/5 bg-ink-900;
+    border-radius: 12px;
+    padding: 1rem;
   }
 
   .card-title {
-    @apply flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500;
+    @apply flex items-center gap-2 text-[17px] font-semibold leading-tight text-paper;
+    letter-spacing: -0.01em;
   }
 
-  .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.28em] text-kiseki-300/80;
+  .seal {
+    @apply inline-flex items-center justify-center rounded-[10px] font-semibold;
+    background-color: rgb(var(--accent-strong));
+    color: #fff;
+    font-family:
+      -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI",
+      "Meiryo", sans-serif;
   }
 
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-oled-border bg-oled-raised px-3 py-1 text-xs font-medium text-slate-300;
+    @apply inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-300;
   }
 
+  /* --- Controles --- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex h-9 items-center justify-center gap-1.5 px-3.5 text-[13px] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40;
+    border-radius: 8px;
   }
 
   .btn-primary {
-    @apply bg-kiseki-600 text-white hover:bg-kiseki-500;
-    box-shadow: 0 12px 28px -16px rgb(var(--accent-strong) / 0.9);
+    background-color: rgb(var(--accent-strong));
+    color: rgb(var(--accent-ink));
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: rgb(var(--accent));
+    color: rgb(10 10 10);
   }
 
   .btn-secondary {
-    @apply border border-oled-border bg-oled-raised/60 text-slate-300 hover:border-slate-500 hover:text-white;
+    background-color: rgb(var(--ink-850));
+    color: rgb(var(--paper));
   }
 
-  .btn-ghost {
-    @apply text-slate-400 hover:bg-oled-raised hover:text-white;
+  .btn-secondary:hover:not(:disabled) {
+    background-color: rgb(var(--ink-800));
   }
 
   .btn-xs {
-    @apply rounded-lg px-3 py-1 text-xs;
+    @apply h-7 px-2.5 text-[12px];
+    border-radius: 7px;
   }
 
   .input {
-    @apply w-full rounded-xl border border-oled-border bg-oled-raised/70 px-3 py-2 text-sm text-white transition-colors placeholder:text-slate-600 hover:border-slate-600 focus:border-kiseki-500 focus:outline-none;
+    @apply w-full bg-ink-850 px-3 py-2 text-[15px] text-paper transition-shadow duration-150 placeholder:text-slate-500 focus:outline-none;
+    border: 0;
+    border-radius: 8px;
+  }
+
+  .input:hover {
+    background-color: rgb(var(--ink-800));
+  }
+
+  .input:focus {
+    box-shadow: 0 0 0 3px rgb(var(--accent) / 0.45);
+  }
+
+  .button-row {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .segmented {
+    @apply inline-flex gap-0.5 bg-ink-900 p-0.5;
+    border-radius: 9px;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-oled-border bg-oled-raised/60 px-3 py-1 text-xs font-medium text-slate-400 transition-colors hover:border-slate-500 hover:text-white;
+    @apply px-3 py-1 text-[13px] font-medium text-slate-400 transition-colors duration-150;
+    border-radius: 7px;
+    background: none;
+  }
+
+  .chip:hover {
+    color: rgb(var(--paper));
   }
 
   .chip-active {
-    @apply border-kiseki-500/70 bg-kiseki-500/15 text-white;
+    @apply bg-ink-800 text-paper;
   }
 
   .field-label {
-    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500;
+    @apply text-[12px] font-medium text-slate-400;
   }
 
   .stat-label {
-    @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500;
+    @apply text-[13px] text-slate-400;
   }
 
   .stat-value {
-    @apply mt-1 text-2xl font-semibold text-white;
+    @apply numeric text-[28px] font-semibold leading-none text-paper;
   }
 
   .skeleton {
-    @apply animate-pulse rounded-xl bg-oled-raised;
+    @apply animate-pulse bg-ink-850;
+    border-radius: 10px;
   }
 }
 
 @layer utilities {
   .animate-panel {
-    animation: panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: panel-in 240ms cubic-bezier(0.32, 0.72, 0, 1) both;
   }
 
   .animate-fade {
-    animation: fade-in 200ms ease-out both;
+    animation: fade-in 180ms ease-out both;
   }
 
   .text-balance {
     text-wrap: balance;
+  }
+
+  .material {
+    background-color: rgb(28 28 30 / 0.72);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
   }
 }
 
 @keyframes panel-in {
   from {
     opacity: 0;
-    transform: translateX(28px);
+    transform: translateX(20px);
   }
   to {
     opacity: 1;

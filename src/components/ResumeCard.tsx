@@ -6,84 +6,81 @@ interface ResumeCardProps {
   onSelect: (animeId: number) => void;
 }
 
-/** Tarjeta principal de Inicio: retoma el último título en curso. */
+function updatedLabel(iso: string): string | null {
+  const date = new Date(iso);
+
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+
+  return new Intl.DateTimeFormat("es", { day: "numeric", month: "long" }).format(date);
+}
+
+/** Tarjeta principal de Inicio: el episodio que quedó a medias. */
 export function ResumeCard({ onSelect }: ResumeCardProps) {
   const { items } = useLocalProgress();
 
   if (items === null) {
-    return <div className="skeleton h-44 w-full" aria-hidden="true" />;
+    return <div className="skeleton h-48 w-full" aria-hidden="true" />;
   }
 
   const target = resumeTarget(items);
 
   if (target === null) {
     return (
-      <section className="relative overflow-hidden rounded-2xl border border-oled-border/80 bg-gradient-to-br from-kiseki-600/15 via-oled-surface to-oled-surface p-6">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-kiseki-600/20 blur-3xl" />
-        <div className="relative max-w-2xl space-y-4">
-          <p className="eyebrow">Tu próxima historia</p>
-          <h2 className="text-2xl font-semibold tracking-tight text-white md:text-3xl">
-            Empieza por el catálogo
-          </h2>
-          <p className="text-sm leading-relaxed text-slate-400">
-            Busca un título, guárdalo en tu biblioteca y retómalo justo donde lo dejaste. Tu
-            progreso se guarda en local y se sincroniza con tus cuentas.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <a href="#biblioteca" className="btn btn-primary">
-              <Icon name="search" className="h-4 w-4" />
-              Explorar catálogo
-            </a>
-            <a href="#ajustes" className="btn btn-secondary">
-              <Icon name="film" className="h-4 w-4" />
-              Configurar reproductor
-            </a>
-          </div>
-        </div>
+      <section className="card p-5">
+        <p className="text-[13px] text-slate-400">Seguir viendo</p>
+        <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.015em]">
+          Aún no hay nada empezado
+        </h2>
+        <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-slate-400">
+          Busca un título en el catálogo y guárdalo. El progreso se guarda en local y se sincroniza
+          con tus cuentas.
+        </p>
+        <a href="#biblioteca" className="btn btn-primary mt-5">
+          <Icon name="search" className="h-4 w-4" />
+          Buscar en el catálogo
+        </a>
       </section>
     );
   }
 
   const percent = Math.round(episodeProgress(target) * 100);
-  const total = target.totalEpisodes === null ? "" : ` de ${target.totalEpisodes}`;
+  const updated = updatedLabel(target.updatedAt);
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-oled-border/80 bg-gradient-to-br from-kiseki-600/25 via-oled-surface to-oled-surface p-6">
-      <div className="pointer-events-none absolute -right-16 -top-20 h-60 w-60 rounded-full bg-kiseki-600/25 blur-3xl" />
-      <div className="relative space-y-5">
-        <p className="eyebrow flex items-center gap-2">
-          <Icon name="play" className="h-3.5 w-3.5" />
-          Seguir viendo
+    <section aria-labelledby="resume-title" className="card p-5">
+      <p className="text-[13px] text-slate-400">Seguir viendo</p>
+
+      <div className="mt-1 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 id="resume-title" className="truncate text-[22px] font-semibold tracking-[-0.015em]">
+            {target.title}
+          </h2>
+          <p className="mt-1 text-[13px] text-slate-400">
+            Episodio {target.episode}
+            {target.totalEpisodes === null ? "" : ` de ${target.totalEpisodes}`}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-white/15">
+        <div
+          className="h-full rounded-full bg-accent-strong transition-[width] duration-500 ease-smooth"
+          style={{ width: `${Math.max(percent, 1.5)}%` }}
+        />
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[12px] text-slate-500">
+          {percent > 0 ? `${percent}% de la serie` : "Sin progreso de serie"}
+          {updated === null ? "" : ` · ${updated}`}
         </p>
 
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <h2 className="text-balance text-2xl font-semibold tracking-tight text-white md:text-3xl">
-              {target.title}
-            </h2>
-            <p className="text-sm text-slate-400">
-              Episodio {target.episode}
-              {total}
-              {percent > 0 ? ` · ${percent}% completado` : ""}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onSelect(target.animeId)}
-          >
-            <Icon name="play" className="h-4 w-4" />
-            Continuar
-          </button>
-        </div>
-
-        <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-kiseki-600 to-kiseki-300 transition-all duration-500"
-            style={{ width: `${Math.max(percent, 2)}%` }}
-          />
-        </div>
+        <button type="button" className="btn btn-primary" onClick={() => onSelect(target.animeId)}>
+          <Icon name="play" className="h-3.5 w-3.5" />
+          Continuar
+        </button>
       </div>
     </section>
   );

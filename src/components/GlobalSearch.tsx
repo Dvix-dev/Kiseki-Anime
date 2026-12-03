@@ -21,7 +21,7 @@ function resultMeta(item: SearchResult): string {
   const parts = [format, item.seasonYear === null ? null : String(item.seasonYear)];
 
   if (item.averageScore !== null) {
-    parts.push(`★ ${item.averageScore}`);
+    parts.push(`${item.averageScore} puntos`);
   }
 
   return parts.filter((part) => part !== null).join(" · ");
@@ -31,7 +31,7 @@ interface GlobalSearchProps {
   onSelect?: (animeId: number) => void;
 }
 
-/** Buscador global del catálogo público con filtros de género, año, formato y estado. */
+/** Buscador del catálogo público con filtros de género, año, formato y estado. */
 export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
   const desktop = isDesktopRuntime();
   const [draft, setDraft] = useState<SearchFilters>({ ...EMPTY_SEARCH_FILTERS });
@@ -58,14 +58,25 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
   };
 
   return (
-    <section className="card space-y-4">
-      <h2 className="card-title">
-        <Icon name="search" className="h-3.5 w-3.5 text-kiseki-300" />
-        Buscar en el catálogo
-      </h2>
+    <section aria-labelledby="search-title" className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 id="search-title" className="subhead">
+            Catálogo
+          </h2>
+          <p className="mt-1 text-[12px] text-slate-500">
+            AniList, sin cuenta. Combina los filtros o busca por título.
+          </p>
+        </div>
+        {results !== null ? (
+          <p className="text-[12px] text-slate-500">
+            {results.length} {results.length === 1 ? "resultado" : "resultados"}
+          </p>
+        ) : null}
+      </div>
 
       <form
-        className="grid gap-3 md:grid-cols-2 lg:grid-cols-5"
+        className="grid gap-x-4 gap-y-4 md:grid-cols-2 lg:grid-cols-6"
         onSubmit={(event) => void submit(event)}
       >
         <label className="flex flex-col gap-1.5 lg:col-span-2">
@@ -145,14 +156,12 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
           </select>
         </label>
 
-        <button
-          type="submit"
-          className="btn btn-primary lg:col-span-5 lg:justify-self-start"
-          disabled={!desktop || loading}
-        >
-          <Icon name="search" className="h-4 w-4" />
-          {loading ? "Buscando…" : "Buscar"}
-        </button>
+        <div className="md:col-span-2 lg:col-span-6">
+          <button type="submit" className="btn btn-primary" disabled={!desktop || loading}>
+            <Icon name="search" className="h-4 w-4" />
+            {loading ? "Buscando…" : "Buscar"}
+          </button>
+        </div>
       </form>
 
       {error ? <p className="text-xs text-rose-400">{error}</p> : null}
@@ -166,20 +175,15 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
       ) : results.length === 0 ? (
         <p className="text-sm text-slate-500">No hay títulos que coincidan con la búsqueda.</p>
       ) : (
-        <>
-          <p className="text-xs text-slate-500">
-            {results.length} {results.length === 1 ? "resultado" : "resultados"}
-          </p>
-          <AnimeGrid
-            items={results.map((item) => ({
-              id: item.id,
-              title: item.title,
-              coverUrl: item.coverUrl,
-              subtitle: resultMeta(item),
-            }))}
-            onSelect={onSelect}
-          />
-        </>
+        <AnimeGrid
+          items={results.map((item) => ({
+            id: item.id,
+            title: item.title,
+            coverUrl: item.coverUrl,
+            subtitle: resultMeta(item),
+          }))}
+          onSelect={onSelect}
+        />
       )}
     </section>
   );

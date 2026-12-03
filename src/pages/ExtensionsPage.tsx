@@ -5,11 +5,10 @@ import { PageHeader } from "../components/PageHeader";
 /** Extensiones: gestor de plugins y explorador de fuentes. */
 export function ExtensionsPage() {
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <PageHeader
-        eyebrow="Extensiones"
-        title="Fuentes que tú aportas"
-        description="Instala, activa y explora las extensiones externas que resuelven las fuentes de contenido."
+        title="Extensiones"
+        description="Las fuentes las instalas tú. Kiseki solo las ejecuta: no incluye ni aloja contenido."
       />
 
       <ExtensionsCard />

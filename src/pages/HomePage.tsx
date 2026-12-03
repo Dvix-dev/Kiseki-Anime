@@ -1,5 +1,4 @@
 import { AiringNow } from "../components/AiringNow";
-import { ContinueWatching } from "../components/ContinueWatching";
 import { HomeStats } from "../components/HomeStats";
 import { PageHeader } from "../components/PageHeader";
 import { ResumeCard } from "../components/ResumeCard";
@@ -8,19 +7,23 @@ interface HomePageProps {
   onSelect: (animeId: number) => void;
 }
 
-/** Inicio: retomar lo pendiente, resumen de la biblioteca y catálogo en emisión. */
+/** Inicio: el episodio pendiente como pieza principal y el catálogo en emisión. */
 export function HomePage({ onSelect }: HomePageProps) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-9">
       <PageHeader
-        eyebrow="Inicio"
-        title="Tu sesión de anime"
-        description="Retoma lo que estabas viendo, revisa tu progreso y descubre qué se emite ahora."
+        title="Inicio"
+        description="Retoma el último episodio, revisa el avance de tu biblioteca y mira qué se emite ahora mismo."
       />
 
-      <ResumeCard onSelect={onSelect} />
-      <HomeStats />
-      <ContinueWatching />
+      <section
+        aria-label="Continuar y resumen"
+        className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]"
+      >
+        <ResumeCard onSelect={onSelect} />
+        <HomeStats />
+      </section>
+
       <AiringNow onSelect={onSelect} />
     </div>
   );
