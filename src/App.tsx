@@ -34,6 +34,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (selectedAnime === null) {
+      return;
+    }
+
+    document.getElementById("anime-detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [selectedAnime]);
+
+  useEffect(() => {
     let active = true;
 
     fetchThemePreferences()
