@@ -144,8 +144,8 @@ fn setting_or_env(database: &Database, key: &str, env: &str) -> DbResult<Option<
 
 /// Credenciales efectivas, o `None` si falta el Client ID o el secreto.
 pub fn effective(database: &Database, provider: &str) -> DbResult<Option<ProviderCredentials>> {
-    let keys =
-        keys(provider).ok_or_else(|| crate::db::DbError::InvalidInput("proveedor desconocido".into()))?;
+    let keys = keys(provider)
+        .ok_or_else(|| crate::db::DbError::InvalidInput("proveedor desconocido".into()))?;
     let view = build_view(database, provider, &keys)?;
 
     if !view.configured {
@@ -164,8 +164,8 @@ pub fn effective(database: &Database, provider: &str) -> DbResult<Option<Provide
 
 /// Vista segura de las credenciales, sin el secreto.
 pub fn view(database: &Database, provider: &str) -> DbResult<CredentialView> {
-    let keys =
-        keys(provider).ok_or_else(|| crate::db::DbError::InvalidInput("proveedor desconocido".into()))?;
+    let keys = keys(provider)
+        .ok_or_else(|| crate::db::DbError::InvalidInput("proveedor desconocido".into()))?;
 
     build_view(database, provider, &keys)
 }
@@ -210,7 +210,8 @@ pub fn save(
         redirect_uri
     };
 
-    let parsed =         Url::parse(redirect_uri).map_err(|error| CredentialsError::InvalidRedirect(error.to_string()))?;
+    let parsed = Url::parse(redirect_uri)
+        .map_err(|error| CredentialsError::InvalidRedirect(error.to_string()))?;
 
     if !matches!(parsed.scheme(), "http" | "https") {
         return Err(CredentialsError::InvalidRedirect(
