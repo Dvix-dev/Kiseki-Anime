@@ -948,6 +948,29 @@ fn player_seek(state: State<'_, AppState>, seconds: f64) -> Result<PlaybackStatu
     Ok(session.status())
 }
 
+/// Selecciona una pista de audio, subtítulos o vídeo de la sesión en curso.
+#[tauri::command]
+fn player_set_track(
+    state: State<'_, AppState>,
+    kind: String,
+    id: Option<i64>,
+) -> Result<PlaybackStatus, String> {
+    let slot = state
+        .player
+        .lock()
+        .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    let Some(session) = slot.as_ref() else {
+        return Ok(PlaybackStatus::default());
+    };
+
+    session
+        .set_track(&kind, id)
+        .map_err(|error| error.to_string())?;
+
+    Ok(session.status())
+}
+
 /// Cierra la sesión de mpv y libera el reproductor.
 #[tauri::command]
 fn player_stop(state: State<'_, AppState>) -> Result<PlaybackStatus, String> {
@@ -1120,6 +1143,7 @@ pub fn run() {
             player_status,
             player_set_paused,
             player_seek,
+            player_set_track,
             player_stop,
             aniskip_skip_times,
             extensions_list,

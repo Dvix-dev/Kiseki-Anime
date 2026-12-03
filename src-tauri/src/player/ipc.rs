@@ -64,6 +64,29 @@ pub struct PlaybackStatus {
     pub title: Option<String>,
     /// mpv cerró el archivo.
     pub ended: bool,
+    /// Pistas de audio, vídeo y subtítulos del medio.
+    pub tracks: Vec<PlaybackTrack>,
+}
+
+/// Pista del medio según la lista de mpv.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaybackTrack {
+    /// Identificador interno de mpv (`aid`, `sid` o `vid`).
+    pub id: i64,
+    /// Tipo de pista: `audio`, `video` o `sub`.
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// Idioma declarado por el archivo.
+    pub language: Option<String>,
+    /// Título de la pista.
+    pub title: Option<String>,
+    /// Códec de la pista.
+    pub codec: Option<String>,
+    /// La pista está activa.
+    pub selected: bool,
+    /// La pista viene de un archivo externo.
+    pub external: bool,
 }
 
 static NEXT_SESSION: AtomicU32 = AtomicU32::new(1);
@@ -210,7 +233,7 @@ impl PlayerSession {
             reader: Some(reader),
         };
 
-        for property in ["time-pos", "duration", "pause", "media-title"] {
+        for property in ["time-pos", "duration", "pause", "media-title", "track-list"] {
             session.send(&json!({ "command": ["observe_property", 1, property] }))?;
         }
 
@@ -233,6 +256,19 @@ impl PlayerSession {
     /// Salta a un segundo concreto del medio.
     pub fn seek(&self, seconds: f64) -> Result<(), PlayerError> {
         self.send(&json!({ "command": ["seek", seconds, "absolute"] }))
+    }
+
+    /// Selecciona una pista por su identificador; `None` la desactiva.
+    pub fn set_track(&self, kind: &str, id: Option<i64>) -> Result<(), PlayerError> {
+        let Some(property) = track_property(kind) else {
+            return Err(PlayerError::Launch(format!(
+                "tipo de pista desconocido: {kind}"
+            )));
+        };
+
+        let value = id.map_or_else(|| json!("no"), |id| json!(id));
+
+        self.send(&json!({ "command": ["set_property", property, value] }))
     }
 
     fn send(&self, command: &Value) -> Result<(), PlayerError> {
@@ -276,6 +312,58 @@ fn read_loop(reader: impl BufRead, status: Arc<Mutex<PlaybackStatus>>) {
     }
 }
 
+/// Propiedad de mpv que selecciona cada tipo de pista.
+pub fn track_property(kind: &str) -> Option<&'static str> {
+    match kind {
+        "audio" => Some("aid"),
+        "subtitle" => Some("sid"),
+        "video" => Some("vid"),
+        _ => None,
+    }
+}
+
+fn parse_tracks(data: Option<&Value>) -> Vec<PlaybackTrack> {
+    data.and_then(Value::as_array)
+        .map(|tracks| {
+            tracks
+                .iter()
+                .filter_map(|track| {
+                    let id = track.get("id")?.as_i64()?;
+
+                    Some(PlaybackTrack {
+                        id,
+                        kind: track
+                            .get("type")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string(),
+                        language: track
+                            .get("lang")
+                            .and_then(Value::as_str)
+                            .map(str::to_string),
+                        title: track
+                            .get("title")
+                            .and_then(Value::as_str)
+                            .map(str::to_string),
+                        codec: track
+                            .get("codec")
+                            .and_then(Value::as_str)
+                            .map(str::to_string),
+                        selected: track
+                            .get("selected")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                        external: track
+                            .get("external")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Aplica una línea del canal IPC al estado de reproducción.
 ///
 /// Devuelve `true` si la línea era un evento relevante.
@@ -308,6 +396,9 @@ pub fn apply_event(line: &str, status: &mut PlaybackStatus) -> bool {
                     if let Some(title) = value.get("data").and_then(Value::as_str) {
                         status.title = Some(title.to_string());
                     }
+                }
+                "track-list" => {
+                    status.tracks = parse_tracks(value.get("data"));
                 }
                 _ => return false,
             }

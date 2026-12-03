@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
-use kiseki_anime_lib::player::ipc::{apply_event, playback_args, PlaybackStart, PlaybackStatus};
+use kiseki_anime_lib::player::ipc::{
+    apply_event, playback_args, track_property, PlaybackStart, PlaybackStatus,
+};
 use kiseki_anime_lib::player::QualityProfile;
 
 fn request(profile: QualityProfile) -> PlaybackStart {
@@ -103,6 +105,32 @@ fn end_of_file_marks_the_status_as_ended() {
 }
 
 #[test]
+fn track_list_events_describe_audio_and_subtitles() {
+    let mut status = PlaybackStatus::default();
+
+    assert!(apply_event(
+        r#"{"event":"property-change","name":"track-list","data":[{"id":1,"type":"audio","lang":"ja","title":"Japonés","codec":"aac","selected":true,"external":false},{"id":2,"type":"sub","lang":"es","codec":"ass","selected":false,"external":true}]}"#,
+        &mut status
+    ));
+
+    assert_eq!(status.tracks.len(), 2);
+    assert_eq!(status.tracks[0].kind, "audio");
+    assert_eq!(status.tracks[0].title.as_deref(), Some("Japonés"));
+    assert!(status.tracks[0].selected);
+    assert_eq!(status.tracks[1].language.as_deref(), Some("es"));
+    assert!(status.tracks[1].external);
+    assert!(!status.tracks[1].selected);
+}
+
+#[test]
+fn track_properties_match_mpv_options() {
+    assert_eq!(track_property("audio"), Some("aid"));
+    assert_eq!(track_property("subtitle"), Some("sid"));
+    assert_eq!(track_property("video"), Some("vid"));
+    assert_eq!(track_property("otra"), None);
+}
+
+#[test]
 fn unknown_lines_and_properties_are_ignored() {
     let mut status = PlaybackStatus::default();
 
@@ -114,4 +142,5 @@ fn unknown_lines_and_properties_are_ignored() {
     assert!(!apply_event(r#"{"event":"video-reconfig"}"#, &mut status));
 
     assert_eq!(status, PlaybackStatus::default());
+    assert!(status.tracks.is_empty());
 }
