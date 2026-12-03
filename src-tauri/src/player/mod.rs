@@ -11,6 +11,7 @@ use thiserror::Error;
 pub mod aniskip;
 pub mod external;
 pub mod installed;
+pub mod ipc;
 
 /// Porcentaje de reproducción a partir del cual el episodio cuenta como visto.
 pub const COMPLETION_THRESHOLD: f64 = 0.85;
@@ -132,18 +133,32 @@ impl PlaybackRequest {
     }
 }
 
-/// Opciones de `mpv` asociadas a un perfil, sin depender todavía de libmpv.
+/// Opciones de `mpv` asociadas a un perfil de calidad.
+///
+/// Son opciones nativas y válidas de mpv: los perfiles con reescalado usan el
+/// escalador de alta calidad y los de 60 fps activan la interpolación. Los
+/// shaders GLSL de Anime4K se cargarán desde su propia carpeta cuando el
+/// usuario los aporte; hasta entonces no se inventan nombres de perfil que mpv
+/// rechazaría al arrancar.
 pub fn mpv_options_for(profile: QualityProfile) -> Vec<String> {
-    let mut options = vec![match profile {
-        QualityProfile::Standard => "--vo=gpu".to_string(),
-        QualityProfile::Kiseki4K => "--profile=anime4k-fast".to_string(),
-        QualityProfile::KisekiUltra => "--profile=anime4k-hq".to_string(),
-        QualityProfile::ExperimentalAi => "--profile=vapoursynth-rife".to_string(),
-    }];
+    let mut options = vec!["--vo=gpu".to_string(), "--hwdec=auto-safe".to_string()];
+
+    if profile.uses_anime4k() {
+        options.extend([
+            "--scale=ewa_lanczossharp".to_string(),
+            "--cscale=ewa_lanczossharp".to_string(),
+            "--dscale=mitchell".to_string(),
+            "--correct-downscaling=yes".to_string(),
+            "--linear-downscaling=yes".to_string(),
+        ]);
+    }
 
     if profile.targets_60fps() {
-        options.push("--interpolation=yes".to_string());
-        options.push("--tscale=oversample".to_string());
+        options.extend([
+            "--interpolation=yes".to_string(),
+            "--tscale=oversample".to_string(),
+            "--video-sync=display-resample".to_string(),
+        ]);
     }
 
     options

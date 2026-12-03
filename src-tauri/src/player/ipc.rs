@@ -1,0 +1,328 @@
+//! Control de mpv a través de su servidor IPC.
+//!
+//! mpv expone un canal JSON por líneas cuando se lanza con
+//! `--input-ipc-server`. La app se conecta, observa `time-pos`, `duration`,
+//! `pause` y `media-title`, y envía comandos de pausa, salto y cierre.
+//! En Windows el canal es una named pipe y en Unix un socket local.
+
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use super::{mpv_options_for, PlayerError, QualityProfile};
+
+/// Tiempo máximo para que mpv cree su canal al arrancar.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Espera entre intentos de conexión con el canal.
+const CONNECT_RETRY: Duration = Duration::from_millis(50);
+
+#[cfg(windows)]
+type Pipe = std::fs::File;
+#[cfg(unix)]
+type Pipe = std::os::unix::net::UnixStream;
+
+/// Petición de reproducción del motor interno.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaybackStart {
+    /// URL del medio resuelta por una extensión externa.
+    pub url: String,
+    /// Subtítulo opcional.
+    #[serde(default)]
+    pub subtitle_url: Option<String>,
+    /// Título mostrado por el reproductor y por la barra de la app.
+    #[serde(default)]
+    pub title: Option<String>,
+    /// Segundo desde el que empezar.
+    #[serde(default)]
+    pub start_seconds: u64,
+    /// Perfil de calidad visual aplicado al motor.
+    pub profile: QualityProfile,
+}
+
+/// Estado en vivo de la reproducción.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaybackStatus {
+    /// Hay una sesión de mpv en marcha.
+    pub active: bool,
+    /// El reproductor está en pausa.
+    pub paused: bool,
+    /// Posición actual en segundos.
+    pub position: f64,
+    /// Duración total en segundos (0 si aún se desconoce).
+    pub duration: f64,
+    /// Título del medio según mpv.
+    pub title: Option<String>,
+    /// mpv cerró el archivo.
+    pub ended: bool,
+}
+
+static NEXT_SESSION: AtomicU32 = AtomicU32::new(1);
+
+/// Ruta única del canal IPC de una sesión.
+pub fn next_ipc_path() -> PathBuf {
+    let id = NEXT_SESSION.fetch_add(1, Ordering::Relaxed);
+
+    #[cfg(windows)]
+    {
+        PathBuf::from(format!(r"\\.\pipe\kiseki-mpv-{}-{id}", std::process::id()))
+    }
+
+    #[cfg(unix)]
+    {
+        std::env::temp_dir().join(format!("kiseki-mpv-{}-{id}.sock", std::process::id()))
+    }
+}
+
+/// Argumentos con los que se lanza mpv para el motor controlado por IPC.
+pub fn playback_args(request: &PlaybackStart, ipc_path: &Path) -> Vec<String> {
+    let mut args = vec![
+        format!("--input-ipc-server={}", ipc_path.display()),
+        "--idle=yes".to_string(),
+        "--force-window=yes".to_string(),
+        "--no-terminal".to_string(),
+    ];
+
+    if request.start_seconds > 0 {
+        args.push(format!("--start={}", request.start_seconds));
+    }
+
+    if let Some(subtitle) = request.subtitle_url.as_deref().map(str::trim) {
+        if !subtitle.is_empty() {
+            args.push(format!("--sub-file={subtitle}"));
+        }
+    }
+
+    if let Some(title) = request.title.as_deref().map(str::trim) {
+        if !title.is_empty() {
+            args.push(format!("--force-media-title={title}"));
+        }
+    }
+
+    args.extend(mpv_options_for(request.profile));
+    args.push(request.url.clone());
+
+    args
+}
+
+fn open_pipe(path: &Path) -> std::io::Result<Pipe> {
+    #[cfg(windows)]
+    {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+    }
+
+    #[cfg(unix)]
+    {
+        std::os::unix::net::UnixStream::connect(path)
+    }
+}
+
+fn connect(path: &Path) -> Result<Pipe, PlayerError> {
+    let deadline = Instant::now() + CONNECT_TIMEOUT;
+
+    loop {
+        match open_pipe(path) {
+            Ok(pipe) => return Ok(pipe),
+            Err(error) => {
+                if Instant::now() >= deadline {
+                    return Err(PlayerError::Launch(format!(
+                        "mpv no abrió el canal IPC: {error}"
+                    )));
+                }
+            }
+        }
+
+        thread::sleep(CONNECT_RETRY);
+    }
+}
+
+/// Sesión de mpv controlada por IPC.
+pub struct PlayerSession {
+    child: Child,
+    writer: Pipe,
+    status: Arc<Mutex<PlaybackStatus>>,
+    reader: Option<thread::JoinHandle<()>>,
+}
+
+impl PlayerSession {
+    /// Lanza mpv con el perfil indicado y conecta con su canal IPC.
+    pub fn start(player: &str, request: &PlaybackStart) -> Result<Self, PlayerError> {
+        if request.url.trim().is_empty() {
+            return Err(PlayerError::Launch(
+                "la URL del medio está vacía".to_string(),
+            ));
+        }
+
+        if !Path::new(player).is_file() {
+            return Err(PlayerError::Launch(format!(
+                "el reproductor no existe: {player}"
+            )));
+        }
+
+        let ipc_path = next_ipc_path();
+        let args = playback_args(request, &ipc_path);
+
+        let mut child = Command::new(player)
+            .args(&args)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|error| PlayerError::Launch(error.to_string()))?;
+
+        let pipe = match connect(&ipc_path) {
+            Ok(pipe) => pipe,
+            Err(error) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(error);
+            }
+        };
+
+        let writer = pipe
+            .try_clone()
+            .map_err(|error| PlayerError::Launch(error.to_string()))?;
+
+        let status = Arc::new(Mutex::new(PlaybackStatus {
+            active: true,
+            ..PlaybackStatus::default()
+        }));
+
+        let reader_status = Arc::clone(&status);
+        let reader = thread::spawn(move || read_loop(BufReader::new(pipe), reader_status));
+
+        let session = Self {
+            child,
+            writer,
+            status,
+            reader: Some(reader),
+        };
+
+        for property in ["time-pos", "duration", "pause", "media-title"] {
+            session.send(&json!({ "command": ["observe_property", 1, property] }))?;
+        }
+
+        Ok(session)
+    }
+
+    /// Copia del estado actual de la reproducción.
+    pub fn status(&self) -> PlaybackStatus {
+        self.status
+            .lock()
+            .map(|status| status.clone())
+            .unwrap_or_default()
+    }
+
+    /// Pausa o reanuda la reproducción.
+    pub fn set_paused(&self, paused: bool) -> Result<(), PlayerError> {
+        self.send(&json!({ "command": ["set_property", "pause", paused] }))
+    }
+
+    /// Salta a un segundo concreto del medio.
+    pub fn seek(&self, seconds: f64) -> Result<(), PlayerError> {
+        self.send(&json!({ "command": ["seek", seconds, "absolute"] }))
+    }
+
+    fn send(&self, command: &Value) -> Result<(), PlayerError> {
+        let mut line = command.to_string();
+        line.push('\n');
+
+        let mut writer = &self.writer;
+
+        writer
+            .write_all(line.as_bytes())
+            .and_then(|_| writer.flush())
+            .map_err(|error| PlayerError::Launch(format!("no se pudo hablar con mpv: {error}")))
+    }
+}
+
+impl Drop for PlayerSession {
+    fn drop(&mut self) {
+        let _ = self.send(&json!({ "command": ["quit"] }));
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+
+        if let Some(reader) = self.reader.take() {
+            let _ = reader.join();
+        }
+    }
+}
+
+fn read_loop(reader: impl BufRead, status: Arc<Mutex<PlaybackStatus>>) {
+    for line in reader.lines() {
+        let Ok(line) = line else {
+            break;
+        };
+
+        if let Ok(mut status) = status.lock() {
+            apply_event(&line, &mut status);
+        }
+    }
+
+    if let Ok(mut status) = status.lock() {
+        status.active = false;
+    }
+}
+
+/// Aplica una línea del canal IPC al estado de reproducción.
+///
+/// Devuelve `true` si la línea era un evento relevante.
+pub fn apply_event(line: &str, status: &mut PlaybackStatus) -> bool {
+    let Ok(value) = serde_json::from_str::<Value>(line) else {
+        return false;
+    };
+
+    match value.get("event").and_then(Value::as_str) {
+        Some("property-change") => {
+            let Some(name) = value.get("name").and_then(Value::as_str) else {
+                return false;
+            };
+
+            match name {
+                "time-pos" => {
+                    if let Some(position) = value.get("data").and_then(Value::as_f64) {
+                        status.position = position;
+                    }
+                }
+                "duration" => {
+                    if let Some(duration) = value.get("data").and_then(Value::as_f64) {
+                        status.duration = duration;
+                    }
+                }
+                "pause" => {
+                    status.paused = value.get("data").and_then(Value::as_bool).unwrap_or(false);
+                }
+                "media-title" => {
+                    if let Some(title) = value.get("data").and_then(Value::as_str) {
+                        status.title = Some(title.to_string());
+                    }
+                }
+                _ => return false,
+            }
+
+            true
+        }
+        Some("file-loaded") => {
+            status.active = true;
+            true
+        }
+        Some("end-file") => {
+            status.ended = true;
+            status.active = false;
+            true
+        }
+        _ => false,
+    }
+}

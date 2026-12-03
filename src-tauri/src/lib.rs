@@ -39,6 +39,7 @@ use extensions::{
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::installed::{discover_players, search_dirs, InstalledPlayer};
+use player::ipc::{PlaybackStart, PlaybackStatus, PlayerSession};
 use player::QualityProfile;
 use settings::{LanguagePreferences, OrientationPreference, ThemePreferences};
 use sync::{PullOutcome, SyncOutcome};
@@ -81,6 +82,7 @@ const BACKUP_CHECK_INTERVAL: Duration = Duration::from_secs(3600);
 /// Estado compartido de la aplicación.
 pub struct AppState {
     db: Arc<Mutex<Database>>,
+    player: Mutex<Option<PlayerSession>>,
 }
 
 /// Estado de la conexión con AniList expuesto al frontend.
@@ -877,6 +879,88 @@ fn external_player_launch(path: String, request: ExternalPlaybackRequest) -> Res
     launch_external_player(&path, &request).map_err(|error| error.to_string())
 }
 
+/// Arranca mpv controlado por IPC con el perfil y el episodio indicados.
+#[tauri::command]
+fn player_start(
+    state: State<'_, AppState>,
+    player: String,
+    request: PlaybackStart,
+) -> Result<PlaybackStatus, String> {
+    let mut slot = state
+        .player
+        .lock()
+        .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    *slot = None;
+
+    let session = PlayerSession::start(&player, &request).map_err(|error| error.to_string())?;
+    let status = session.status();
+
+    *slot = Some(session);
+
+    Ok(status)
+}
+
+/// Estado en vivo de la sesión de mpv; inactivo si no hay ninguna.
+#[tauri::command]
+fn player_status(state: State<'_, AppState>) -> Result<PlaybackStatus, String> {
+    let slot = state
+        .player
+        .lock()
+        .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    Ok(slot.as_ref().map(PlayerSession::status).unwrap_or_default())
+}
+
+/// Pausa o reanuda la reproducción en curso.
+#[tauri::command]
+fn player_set_paused(state: State<'_, AppState>, paused: bool) -> Result<PlaybackStatus, String> {
+    let slot = state
+        .player
+        .lock()
+        .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    let Some(session) = slot.as_ref() else {
+        return Ok(PlaybackStatus::default());
+    };
+
+    session
+        .set_paused(paused)
+        .map_err(|error| error.to_string())?;
+
+    Ok(session.status())
+}
+
+/// Salta a un segundo concreto de la reproducción en curso.
+#[tauri::command]
+fn player_seek(state: State<'_, AppState>, seconds: f64) -> Result<PlaybackStatus, String> {
+    let slot = state
+        .player
+        .lock()
+        .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    let Some(session) = slot.as_ref() else {
+        return Ok(PlaybackStatus::default());
+    };
+
+    session.seek(seconds).map_err(|error| error.to_string())?;
+
+    Ok(session.status())
+}
+
+/// Cierra la sesión de mpv y libera el reproductor.
+#[tauri::command]
+fn player_stop(state: State<'_, AppState>) -> Result<PlaybackStatus, String> {
+    let mut slot = state
+        .player
+        .lock()
+        .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    *slot = None;
+
+    Ok(PlaybackStatus::default())
+}
+
 /// Tramos de intro y outro de un episodio según AniSkip.
 #[tauri::command]
 async fn aniskip_skip_times(
@@ -979,6 +1063,7 @@ pub fn run() {
 
             app.manage(AppState {
                 db: Arc::new(Mutex::new(database)),
+                player: Mutex::new(None),
             });
 
             spawn_automatic_sync(app.handle().clone());
@@ -1031,6 +1116,11 @@ pub fn run() {
             set_external_player_path,
             detect_external_players,
             external_player_launch,
+            player_start,
+            player_status,
+            player_set_paused,
+            player_seek,
+            player_stop,
             aniskip_skip_times,
             extensions_list,
             extension_search,
