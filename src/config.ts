@@ -3,8 +3,7 @@ export const APP_METADATA = {
   name: "Kiseki Anime",
   version: "0.1.0",
   phase: "Fase 3 — Motor de Reproducción Next-Level",
-  engineStatus:
-    "La integración nativa de libmpv y los perfiles Anime4K se incorporan en esta fase.",
+  engineStatus: "Motor mpv por IPC con shaders Anime4K incluidos y filtro VapourSynth opcional.",
 } as const;
 
 export interface StackLayer {
@@ -22,7 +21,7 @@ export const STACK_LAYERS: readonly StackLayer[] = [
   },
   {
     title: "Reproductor",
-    value: "libmpv + shaders Anime4K",
+    value: "mpv por IPC + shaders Anime4K",
     detail: "Módulo nativo en src-tauri/src/player.",
   },
   {

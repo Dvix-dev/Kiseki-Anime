@@ -76,25 +76,28 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
   - [x] Aplicar el perfil de calidad al lanzar: escaladores de alta calidad e interpolación nativa de mpv.
 - [~] Implementar selector de perfiles de calidad visual en 1 clic:
   - [x] Selector en la UI con el perfil guardado en SQLite y aplicado al lanzar mpv.
-  - [ ] **Estándar:** Reproducción nativa ligera.
-  - [ ] **Kiseki 4K (Anime4K):** Carga automática de shaders GLSL de Anime4K (modos *Fast* y *HQ*).
-  - [ ] **Kiseki Ultra (4K + 60fps):** Anime4K + interpolación nativa de MPV (`interpolation=yes`, `tscale=oversample`).
-  - [ ] **Experimental (IA):** Soporte opcional para scripts de VapourSynth + RIFE si el usuario tiene GPU compatible.
+  - [x] **Estándar:** Reproducción nativa ligera.
+  - [x] **Kiseki 4K (Anime4K):** Carga automática de shaders GLSL de Anime4K v4.0.1, modo A *Fast*, empaquetados como recursos de Tauri.
+  - [x] **Kiseki Ultra (4K + 60fps):** Anime4K v4.0.1 modo A *HQ* (variantes VL) + interpolación nativa de MPV (`interpolation=yes`, `tscale=oversample`).
+  - [x] **Experimental (IA):** Aplica un script `.vpy` propio (RIFE u otros) con `--vf=vapoursynth`, configurable en Ajustes y validado antes de usarlo; sin script el perfil usa el escalado nativo.
 - [ ] Añadir soporte avanzado de reproducción:
   - [x] Selector de pistas de audio (doblaje español, VOSE, original) y subtítulos (ASS/SRT).
     - [x] Preferencias de audio y subtítulos en SQLite, enviadas a la extensión al resolver fuentes.
     - [x] Selección de la pista concreta durante la reproducción: la barra lee las pistas reales de mpv por IPC y cambia audio o subtítulos.
-  - [~] Integración con **AniSkip API** para botón de "Saltar Intro / Outro".
+  - [x] Integración con **AniSkip API** para botón de "Saltar Intro / Outro".
     - [x] Cliente del backend con los tiempos de intro/outro y comando al frontend.
-    - [ ] Botón «Saltar intro/outro» durante la reproducción, al conectar el motor.
+    - [x] Botón «Saltar intro/outro» en la barra cuando la reproducción está vinculada a una entrada con ID de MyAnimeList.
+    - [x] El `idMal` viaja en el contexto de reproducción y se expone en el estado de la sesión.
   - [x] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
     - [x] Umbral de finalización (85%) y guardado del segundo exacto en SQLite.
     - [x] Marcar el episodio y avanzar el progreso desde el motor de reproducción: un vigilante de la sesión guarda el episodio y lo encola al llegar al 85 % cuando la reproducción se ha vinculado explícitamente con una entrada de la biblioteca.
+    - [x] Guardar el segundo actual cada cinco segundos, sin tocar la marca de sincronización, y reanudar el episodio vinculado desde esa posición.
 - [~] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
   - [x] Lanzador de reproductor externo con URL, subtítulos, título y segundo de inicio, con la ruta guardada en SQLite.
   - [x] Detección de `mpv`/`mpv.net` en el sistema y selector con opción de reproductor personalizado.
   - [x] Botón de prueba con un vídeo de demostración público accesible, tras corregir la URL de Blender que devolvía 404.
-  - [ ] Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie (requiere el motor de reproducción).
+  - [x] Modo ventana sin bordes (`--no-border`), con el ajuste guardado en SQLite y aplicado en la siguiente reproducción.
+  - [ ] Perfiles de escalado para Lossless Scaling / Magpie.
 
 ---
 

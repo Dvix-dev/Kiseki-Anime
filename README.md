@@ -37,14 +37,18 @@
 - Gestor de extensiones (instalar, activar, actualizar y eliminar) y explorador que busca, lista episodios y abre la fuente en el reproductor externo de escritorio. `examples/mock-extension` permite probar el flujo completo.
 - Temas OLED/Grafito/sistema con acentos, copias de seguridad JSON, perfil de calidad, preferencias de audio y subtítulos y orientación de pantalla guardados en SQLite.
 - Comprobación de actualizaciones contra las releases públicas de GitHub al arrancar, con aviso de novedades una vez por versión; ambas opciones se desactivan en Ajustes.
-- Cliente de AniSkip y umbral de finalización del 85% listos en el backend.
+- AniSkip: botón «Saltar intro/outro» en la barra de reproducción cuando el episodio está vinculado a una entrada con ID de MyAnimeList.
+- Umbral de finalización del 85 % calculado en el backend.
 - Motor mpv controlado por IPC: la app abre su propio canal, lee posición, duración, pausa y pistas en vivo, y ofrece una barra con pausa, salto de ±10 s, cambio de audio y subtítulos, y detener.
-- Auto-tracking: cuando vinculas la reproducción con una entrada de tu biblioteca, al llegar al 85 % se guarda el episodio en local y se encola para AniList y MyAnimeList.
+- Auto-tracking: cuando vinculas la reproducción con una entrada de tu biblioteca, el segundo actual se guarda cada pocos segundos y al 85 % se marca el episodio y se encola para AniList y MyAnimeList.
+- Reanudación: al volver a abrir ese episodio, mpv arranca en el segundo guardado (con unos segundos de retroceso para recuperar el contexto).
+- Modo ventana sin bordes de mpv (`--no-border`), configurable en Ajustes → Reproducción para escalar la imagen con Lossless Scaling o Magpie.
+- Perfiles Kiseki 4K y Ultra con shaders Anime4K v4.0.1 empaquetados (MIT): modo A *Fast* para 4K y modo A *HQ* para Ultra, más interpolación nativa a 60 fps.
+- Perfil Experimental (IA): aplica un script `.vpy` propio (RIFE u otros filtros) mediante `--vf=vapoursynth`, configurable en Ajustes → Reproducción; sin script válido usa el escalado nativo.
 
 **Pendiente**
 
-- Motor **mpv**: botón de saltar intro/outro con AniSkip, shaders Anime4K y perfiles 4K/60 fps.
-- Modo ventana sin bordes y perfiles para Lossless Scaling / Magpie.
+- Perfiles de escalado para Lossless Scaling / Magpie.
 - Reproductor nativo e Intents/URL Schemes en móvil, con captura de retorno.
 - Instaladores oficiales y medición de consumo de RAM y arranque en frío.
 - Guía de optimización definitiva y release `v1.0.0`.
@@ -84,7 +88,7 @@ Sin `mpv` la app sigue funcionando para biblioteca, búsqueda, extensiones y tra
 
 ## 🎯 Guía de Optimización Visual
 
-El perfil **Kiseki Ultra** combinará Anime4K con la interpolación de mpv para lograr 4K y 60fps sin software de pago cuando el motor esté conectado por IPC; hoy el perfil solo se guarda. Mientras tanto, la [guía de optimización visual](./docs/optimization.md) recoge las alternativas externas recomendadas (Magpie, VapourSynth + RIFE, Lossless Scaling, SVPlayer, mpv-android).
+El motor mpv aplica los shaders **Anime4K v4.0.1** incluidos en la app: **Kiseki 4K** usa el modo A *Fast* y **Kiseki Ultra** el modo A *HQ* con interpolación a 60 fps. Ambos se cargan automáticamente al reproducir desde el explorador de extensiones. La [guía de optimización visual](./docs/optimization.md) recoge además las alternativas externas (Magpie, VapourSynth + RIFE, Lossless Scaling, SVPlayer, mpv-android).
 
 ---
 
