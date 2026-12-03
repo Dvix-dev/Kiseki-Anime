@@ -130,7 +130,7 @@ Tras `pnpm tauri build`, o al descargar un artefacto del workflow `Desktop Bundl
 | Instalador MSI | `src-tauri/target/release/bundle/msi/Kiseki Anime_0.1.0_x64_en-US.msi` | Instalación con Windows Installer. |
 | Instalador NSIS | `src-tauri/target/release/bundle/nsis/Kiseki Anime_0.1.0_x64-setup.exe` | Instalador `.exe` habitual. |
 
-Si cambias el frontend o el backend, vuelve a ejecutar `pnpm tauri build`: los binarios no se actualizan solos. `pnpm tauri dev` no genera ningún `.exe`; abre la app desde el propio comando.
+Si cambias el frontend o el backend, vuelve a ejecutar `pnpm tauri build`: los binarios no se actualizan solos. `pnpm tauri dev` no genera ningún `.exe`; abre la app desde el propio comando. Para compilar el ejecutable sin generar instaladores, usa `pnpm tauri build --no-bundle`. No uses `cargo build --release` a secas: sin la feature `custom-protocol` que añade el CLI, Tauri produce un binario en modo desarrollo que intenta cargar `http://127.0.0.1:1420` y la ventana muestra «conexión rechazada».
 
 Para conectar tu cuenta de AniList, abre **Ajustes → AniList → Configurar credenciales** y pega el Client ID y el Client Secret de https://anilist.co/settings/developer. Registra allí la redirect URI que muestra el formulario (`http://127.0.0.1:1421/auth/anilist/callback` por defecto) y pulsa «Guardar credenciales». Las variables `ANILIST_CLIENT_ID`, `ANILIST_CLIENT_SECRET` y `ANILIST_REDIRECT_URI` de `.env` siguen funcionando como respaldo. El secreto y el token se guardan solo en la base SQLite local; el secreto nunca se envía al frontend ni se incluye en las copias de seguridad.
 
