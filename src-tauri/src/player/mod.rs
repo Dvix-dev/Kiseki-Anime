@@ -41,6 +41,11 @@ pub fn is_watched(position_seconds: u64, duration_seconds: u64) -> bool {
         && position_seconds as f64 / duration_seconds as f64 >= COMPLETION_THRESHOLD
 }
 
+/// Variante con segundos decimales, para la posición que informa mpv.
+pub fn is_mostly_watched(position: f64, duration: f64) -> bool {
+    duration > 0.0 && position / duration >= COMPLETION_THRESHOLD
+}
+
 /// Perfil de calidad visual seleccionable por el usuario.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum QualityProfile {

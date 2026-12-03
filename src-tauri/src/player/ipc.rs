@@ -29,6 +29,21 @@ type Pipe = std::fs::File;
 #[cfg(unix)]
 type Pipe = std::os::unix::net::UnixStream;
 
+/// Datos del título en reproducción para el auto-tracking.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaybackContext {
+    /// Identificador del anime en el proveedor de tracking.
+    pub anime_id: i64,
+    /// Título que se guarda en la biblioteca local.
+    pub title: String,
+    /// Episodio que se está viendo.
+    pub episode: i64,
+    /// Total de episodios, si se conoce.
+    #[serde(default)]
+    pub total_episodes: Option<i64>,
+}
+
 /// Petición de reproducción del motor interno.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -46,6 +61,9 @@ pub struct PlaybackStart {
     pub start_seconds: u64,
     /// Perfil de calidad visual aplicado al motor.
     pub profile: QualityProfile,
+    /// Contexto opcional para guardar el progreso al alcanzar el 85 %.
+    #[serde(default)]
+    pub context: Option<PlaybackContext>,
 }
 
 /// Estado en vivo de la reproducción.
@@ -238,6 +256,11 @@ impl PlayerSession {
         }
 
         Ok(session)
+    }
+
+    /// Referencia compartida al estado, para observarlo desde fuera.
+    pub fn status_handle(&self) -> Arc<Mutex<PlaybackStatus>> {
+        Arc::clone(&self.status)
     }
 
     /// Copia del estado actual de la reproducción.

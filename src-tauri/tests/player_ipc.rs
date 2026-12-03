@@ -14,6 +14,7 @@ fn request(profile: QualityProfile) -> PlaybackStart {
         title: None,
         start_seconds: 0,
         profile,
+        context: None,
     }
 }
 
@@ -120,6 +121,26 @@ fn track_list_events_describe_audio_and_subtitles() {
     assert_eq!(status.tracks[1].language.as_deref(), Some("es"));
     assert!(status.tracks[1].external);
     assert!(!status.tracks[1].selected);
+}
+
+#[test]
+fn context_is_parsed_from_camel_case_json() {
+    let json = r#"{"url":"https://example.com/v.mp4","profile":"kiseki-4k","context":{"animeId":21,"title":"Frieren","episode":3,"totalEpisodes":28}}"#;
+    let parsed: PlaybackStart = serde_json::from_str(json).expect("petición");
+    let context = parsed.context.expect("contexto");
+
+    assert_eq!(context.anime_id, 21);
+    assert_eq!(context.title, "Frieren");
+    assert_eq!(context.episode, 3);
+    assert_eq!(context.total_episodes, Some(28));
+}
+
+#[test]
+fn context_is_optional() {
+    let json = r#"{"url":"https://example.com/v.mp4","profile":"standard"}"#;
+    let parsed: PlaybackStart = serde_json::from_str(json).expect("petición");
+
+    assert!(parsed.context.is_none());
 }
 
 #[test]

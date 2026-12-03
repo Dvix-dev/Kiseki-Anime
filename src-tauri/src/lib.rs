@@ -39,8 +39,8 @@ use extensions::{
 use player::aniskip::{AniSkipClient, SkipTime};
 use player::external::{launch_external_player, ExternalPlaybackRequest};
 use player::installed::{discover_players, search_dirs, InstalledPlayer};
-use player::ipc::{PlaybackStart, PlaybackStatus, PlayerSession};
-use player::QualityProfile;
+use player::ipc::{PlaybackContext, PlaybackStart, PlaybackStatus, PlayerSession};
+use player::{is_mostly_watched, QualityProfile};
 use settings::{LanguagePreferences, OrientationPreference, ThemePreferences};
 use sync::{PullOutcome, SyncOutcome};
 use tracking::anilist::{
@@ -393,18 +393,16 @@ fn list_progress(state: State<'_, AppState>) -> Result<Vec<AnimeProgress>, Strin
     database.list_progress().map_err(|error| error.to_string())
 }
 
-/// Marca como visto hasta un episodio y encola el cambio para los proveedores conectados.
-#[tauri::command]
-fn record_episode(
-    state: State<'_, AppState>,
+/// Guarda el episodio visto y lo encola para los proveedores conectados.
+fn record_progress(
+    database: &Database,
     anime_id: i64,
-    title: String,
+    title: &str,
     episode: i64,
     total_episodes: Option<i64>,
 ) -> Result<AnimeProgress, String> {
-    let database = lock_db(&state)?;
     let progress = database
-        .record_watched_episode(anime_id, &title, episode, total_episodes)
+        .record_watched_episode(anime_id, title, episode, total_episodes)
         .map_err(|error| error.to_string())?;
 
     for provider in [PROVIDER_ANILIST, PROVIDER_MAL] {
@@ -426,6 +424,57 @@ fn record_episode(
     }
 
     Ok(progress)
+}
+
+/// Marca como visto hasta un episodio y encola el cambio para los proveedores conectados.
+#[tauri::command]
+fn record_episode(
+    state: State<'_, AppState>,
+    anime_id: i64,
+    title: String,
+    episode: i64,
+    total_episodes: Option<i64>,
+) -> Result<AnimeProgress, String> {
+    let database = lock_db(&state)?;
+
+    record_progress(&database, anime_id, &title, episode, total_episodes)
+}
+
+/// Vigila una sesión y guarda el episodio cuando la posición llega al 85 %.
+fn spawn_completion_watcher(
+    database: Arc<Mutex<Database>>,
+    status: Arc<Mutex<PlaybackStatus>>,
+    context: PlaybackContext,
+) {
+    let _ = std::thread::spawn(move || {
+        let mut recorded = false;
+
+        loop {
+            std::thread::sleep(Duration::from_secs(1));
+
+            let Ok(current) = status.lock().map(|status| status.clone()) else {
+                return;
+            };
+
+            if !recorded && is_mostly_watched(current.position, current.duration) {
+                recorded = true;
+
+                if let Ok(database) = database.lock() {
+                    let _ = record_progress(
+                        &database,
+                        context.anime_id,
+                        &context.title,
+                        context.episode,
+                        context.total_episodes,
+                    );
+                }
+            }
+
+            if !current.active {
+                return;
+            }
+        }
+    });
 }
 
 /// Elimina el token de AniList del equipo.
@@ -895,6 +944,10 @@ fn player_start(
 
     let session = PlayerSession::start(&player, &request).map_err(|error| error.to_string())?;
     let status = session.status();
+
+    if let Some(context) = request.context.clone() {
+        spawn_completion_watcher(Arc::clone(&state.db), session.status_handle(), context);
+    }
 
     *slot = Some(session);
 
