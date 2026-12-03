@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Kiseki Anime — cliente de anime multiplataforma con 4K reescalado y 60fps"
 authors = ["David Escutia de Haro"]
 edition = "2021"
-rust-version = "1.77"
+rust-version = "1.94"
 license = "MIT"
 readme = "../README.md"
 
@@ -27,6 +27,7 @@ rand = "0.9.5"
 url = "2.5.9"
 open = "5.4.5"
 reqwest = { version = "0.13.3", default-features = false, features = ["blocking", "json", "rustls"] }
+tauri-plugin-dialog = "2.9.0"
 
 [profile.release]
 codegen-units = 1

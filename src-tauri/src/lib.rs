@@ -745,6 +745,7 @@ fn extension_remove(state: State<'_, AppState>, id: String) -> Result<bool, Stri
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let directory = app.path().app_data_dir()?;
             let database = Database::open(directory.join("kiseki.db"))?;

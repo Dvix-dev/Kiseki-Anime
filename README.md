@@ -69,7 +69,7 @@ El perfil **Kiseki Ultra** combinará Anime4K con la interpolación de MPV para 
 
 * [Node.js](https://nodejs.org/) (v22 recomendado; mínimo v20)
 * [`pnpm`](https://pnpm.io/) 10+ como gestor de paquetes
-* [Rust](https://www.rust-lang.org/) (v1.77+) con los componentes `rustfmt` y `clippy` (`rustup component add rustfmt clippy`)
+* [Rust](https://www.rust-lang.org/) (v1.94+) con los componentes `rustfmt` y `clippy` (`rustup component add rustfmt clippy`)
 * Dependencias del sistema para [Tauri v2](https://v2.tauri.app/start/prerequisites/)
 * `libmpv` instalado en tu sistema (solo necesario cuando se integre el motor nativo; la compilación actual no lo enlaza)
 
@@ -111,7 +111,7 @@ El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) 
 
 El reproductor externo se configura con la ruta de su ejecutable (por ejemplo, `mpv`) y se lanza con `--start`, `--sub-file` y `--force-media-title`; la ruta también se guarda en SQLite.
 
-Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList.
+Las copias de seguridad se escriben como JSON versionado con ajustes, progreso y extensiones (manifiesto incluido). El archivo de destino o de origen se elige con el diálogo nativo del sistema. La importación fusiona por clave y nunca incluye tokens de AniList ni de MyAnimeList.
 
 La apariencia ofrece tema OLED (predeterminado), Grafito y seguimiento del sistema, además de cinco colores de acento. El tema y el acento se guardan en SQLite y se aplican al arrancar.
 
