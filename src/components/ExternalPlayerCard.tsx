@@ -1,3 +1,4 @@
+import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 
 import { isDesktopRuntime } from "../services/auth";
@@ -56,6 +57,25 @@ export function ExternalPlayerCard() {
     }
   };
 
+  const chooseExecutable = async () => {
+    setError(null);
+    setMessage(null);
+
+    try {
+      const selected = await open({
+        title: "Elegir reproductor externo",
+        multiple: false,
+        directory: false,
+      });
+
+      if (typeof selected === "string") {
+        setPath(selected);
+      }
+    } catch (cause) {
+      setError(describeError(cause));
+    }
+  };
+
   const test = async () => {
     setBusy(true);
     setError(null);
@@ -99,6 +119,14 @@ export function ExternalPlayerCard() {
           type="button"
           className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
           disabled={!desktop || busy}
+          onClick={() => void chooseExecutable()}
+        >
+          Elegir ejecutable…
+        </button>
+        <button
+          type="button"
+          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+          disabled={!desktop || busy}
           onClick={() => void save()}
         >
           Guardar ruta
@@ -118,7 +146,7 @@ export function ExternalPlayerCard() {
 
       <p className="text-xs text-slate-600">
         {desktop
-          ? "Se lanzan argumentos de mpv (--start, --sub-file, --force-media-title). La ruta se guarda en SQLite."
+          ? "Elige el ejecutable con el diálogo del sistema o escribe su ruta. Se lanzan argumentos de mpv (--start, --sub-file, --force-media-title) y la ruta se guarda en SQLite."
           : "El reproductor externo se configura desde la app de escritorio."}
       </p>
     </section>
