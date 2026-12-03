@@ -75,7 +75,7 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
   - [x] Lanzar mpv con `--input-ipc-server`, observar `time-pos`, `duration` y `pause`, y controlarlo desde la barra de reproducción (pausa, salto de ±10 s y detener).
   - [x] Aplicar el perfil de calidad al lanzar: escaladores de alta calidad e interpolación nativa de mpv.
 - [~] Implementar selector de perfiles de calidad visual en 1 clic:
-  - [x] Selector en la UI con el perfil guardado en SQLite (pendiente de aplicar al motor).
+  - [x] Selector en la UI con el perfil guardado en SQLite y aplicado al lanzar mpv.
   - [ ] **Estándar:** Reproducción nativa ligera.
   - [ ] **Kiseki 4K (Anime4K):** Carga automática de shaders GLSL de Anime4K (modos *Fast* y *HQ*).
   - [ ] **Kiseki Ultra (4K + 60fps):** Anime4K + interpolación nativa de MPV (`interpolation=yes`, `tscale=oversample`).
@@ -89,7 +89,7 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
     - [ ] Botón «Saltar intro/outro» durante la reproducción, al conectar el motor.
   - [x] Auto-tracking: guardar segundo exacto y marcar capítulo como visto al alcanzar el 85%.
     - [x] Umbral de finalización (85%) y guardado del segundo exacto en SQLite.
-    - [x] Marcar el episodio y avanzar el progreso desde el motor de reproducción: un vigilante de la sesión guarda el episodio y lo encola al llegar al 85 % cuando la reproducción trae contexto del título.
+    - [x] Marcar el episodio y avanzar el progreso desde el motor de reproducción: un vigilante de la sesión guarda el episodio y lo encola al llegar al 85 % cuando la reproducción se ha vinculado explícitamente con una entrada de la biblioteca.
 - [~] Añadir opción para lanzar reproductor externo o modo ventana sin bordes compatible con **Lossless Scaling** / **Magpie**.
   - [x] Lanzador de reproductor externo con URL, subtítulos, título y segundo de inicio, con la ruta guardada en SQLite.
   - [x] Detección de `mpv`/`mpv.net` en el sistema y selector con opción de reproductor personalizado.

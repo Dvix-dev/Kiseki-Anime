@@ -3,7 +3,7 @@
 //! La arquitectura mantiene separadas las responsabilidades:
 //! - [`auth`]: autenticación OAuth2 con los proveedores de tracking.
 //! - [`tracking`]: sincronización con AniList/MAL usando el token guardado.
-//! - [`player`]: motor de reproducción (libmpv y shaders Anime4K).
+//! - [`player`]: motor de reproducción (mpv controlado por IPC).
 //! - [`db`]: capa de persistencia local (SQLite).
 //! - [`extensions`]: motor agnóstico de extensiones externas.
 //! - [`updates`]: comprobación de actualizaciones contra las releases de GitHub.
@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
-use tauri::{Manager, State};
+use tauri::{Emitter, Manager, State};
 
 pub mod auth;
 pub mod credentials;
@@ -441,7 +441,12 @@ fn record_episode(
 }
 
 /// Vigila una sesión y guarda el episodio cuando la posición llega al 85 %.
+///
+/// Avisa a la interfaz con [`PROGRESS_SAVED_EVENT`] solo después de que el
+/// guardado haya funcionado, para que la biblioteca se refresque con el dato
+/// ya persistido.
 fn spawn_completion_watcher(
+    app: tauri::AppHandle,
     database: Arc<Mutex<Database>>,
     status: Arc<Mutex<PlaybackStatus>>,
     context: PlaybackContext,
@@ -460,13 +465,15 @@ fn spawn_completion_watcher(
                 recorded = true;
 
                 if let Ok(database) = database.lock() {
-                    let _ = record_progress(
+                    if let Ok(progress) = record_progress(
                         &database,
                         context.anime_id,
                         &context.title,
                         context.episode,
                         context.total_episodes,
-                    );
+                    ) {
+                        let _ = app.emit(PROGRESS_SAVED_EVENT, progress);
+                    }
                 }
             }
 
@@ -475,6 +482,19 @@ fn spawn_completion_watcher(
             }
         }
     });
+}
+
+/// Evento con el que el backend avisa de un episodio guardado automáticamente.
+const PROGRESS_SAVED_EVENT: &str = "kiseki:progress-saved";
+
+/// Libera la sesión cuando mpv ya cerró su archivo.
+fn clear_finished_session(slot: &mut Option<PlayerSession>) {
+    if slot
+        .as_ref()
+        .is_some_and(|session| !session.status().active)
+    {
+        *slot = None;
+    }
 }
 
 /// Elimina el token de AniList del equipo.
@@ -931,6 +951,7 @@ fn external_player_launch(path: String, request: ExternalPlaybackRequest) -> Res
 /// Arranca mpv controlado por IPC con el perfil y el episodio indicados.
 #[tauri::command]
 fn player_start(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     player: String,
     request: PlaybackStart,
@@ -945,8 +966,12 @@ fn player_start(
     let session = PlayerSession::start(&player, &request).map_err(|error| error.to_string())?;
     let status = session.status();
 
-    if let Some(context) = request.context.clone() {
-        spawn_completion_watcher(Arc::clone(&state.db), session.status_handle(), context);
+    if let Some(context) = request
+        .context
+        .clone()
+        .filter(|context| context.anime_id > 0)
+    {
+        spawn_completion_watcher(app, Arc::clone(&state.db), session.status_handle(), context);
     }
 
     *slot = Some(session);
@@ -957,10 +982,12 @@ fn player_start(
 /// Estado en vivo de la sesión de mpv; inactivo si no hay ninguna.
 #[tauri::command]
 fn player_status(state: State<'_, AppState>) -> Result<PlaybackStatus, String> {
-    let slot = state
+    let mut slot = state
         .player
         .lock()
         .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    clear_finished_session(&mut slot);
 
     Ok(slot.as_ref().map(PlayerSession::status).unwrap_or_default())
 }
@@ -968,10 +995,12 @@ fn player_status(state: State<'_, AppState>) -> Result<PlaybackStatus, String> {
 /// Pausa o reanuda la reproducción en curso.
 #[tauri::command]
 fn player_set_paused(state: State<'_, AppState>, paused: bool) -> Result<PlaybackStatus, String> {
-    let slot = state
+    let mut slot = state
         .player
         .lock()
         .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    clear_finished_session(&mut slot);
 
     let Some(session) = slot.as_ref() else {
         return Ok(PlaybackStatus::default());
@@ -987,10 +1016,12 @@ fn player_set_paused(state: State<'_, AppState>, paused: bool) -> Result<Playbac
 /// Salta a un segundo concreto de la reproducción en curso.
 #[tauri::command]
 fn player_seek(state: State<'_, AppState>, seconds: f64) -> Result<PlaybackStatus, String> {
-    let slot = state
+    let mut slot = state
         .player
         .lock()
         .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    clear_finished_session(&mut slot);
 
     let Some(session) = slot.as_ref() else {
         return Ok(PlaybackStatus::default());
@@ -1008,10 +1039,12 @@ fn player_set_track(
     kind: String,
     id: Option<i64>,
 ) -> Result<PlaybackStatus, String> {
-    let slot = state
+    let mut slot = state
         .player
         .lock()
         .map_err(|_| "el estado del reproductor está bloqueado".to_string())?;
+
+    clear_finished_session(&mut slot);
 
     let Some(session) = slot.as_ref() else {
         return Ok(PlaybackStatus::default());

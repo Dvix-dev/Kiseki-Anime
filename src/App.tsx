@@ -1,3 +1,4 @@
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "./components/AppShell";
@@ -8,8 +9,10 @@ import { ExtensionsPage } from "./pages/ExtensionsPage";
 import { HomePage } from "./pages/HomePage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { isDesktopRuntime } from "./services/auth";
 import { applyOrientation, fetchOrientationPreference } from "./services/orientation";
 import { routeFromHash, type AppRoute } from "./services/navigation";
+import { PROGRESS_SAVED_EVENT } from "./services/playerSession";
 import { applyThemePreferences, fetchThemePreferences } from "./services/theme";
 
 /**
@@ -63,6 +66,32 @@ export default function App() {
 
     return () => {
       active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isDesktopRuntime()) {
+      return undefined;
+    }
+
+    let active = true;
+    let unlisten: (() => void) | null = null;
+
+    listen(PROGRESS_SAVED_EVENT, () => {
+      window.dispatchEvent(new Event("kiseki:progress-updated"));
+    })
+      .then((stop) => {
+        if (active) {
+          unlisten = stop;
+        } else {
+          stop();
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+      unlisten?.();
     };
   }, []);
 

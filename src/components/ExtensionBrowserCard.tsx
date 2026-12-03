@@ -18,7 +18,9 @@ import {
   type LanguagePreferences,
 } from "../services/languages";
 import { fetchPlaybackProfile } from "../services/player";
-import { PLAYER_STARTED_EVENT, startPlayback } from "../services/playerSession";
+import { fetchLocalProgress } from "../services/library";
+import { PLAYER_STARTED_EVENT, playbackContextFor, startPlayback } from "../services/playerSession";
+import type { AnimeProgress } from "../types";
 import { Icon } from "./Icon";
 
 function describeError(cause: unknown): string {
@@ -36,6 +38,8 @@ export function ExtensionBrowserCard() {
   const [episodes, setEpisodes] = useState<ExtensionEpisode[] | null>(null);
   const [episode, setEpisode] = useState<ExtensionEpisode | null>(null);
   const [sources, setSources] = useState<ExtensionStreamSource[] | null>(null);
+  const [tracked, setTracked] = useState<AnimeProgress[]>([]);
+  const [trackedAnimeId, setTrackedAnimeId] = useState("");
   const [playerPath, setPlayerPath] = useState<string | null>(null);
   const [languages, setLanguages] = useState<LanguagePreferences>({
     ...DEFAULT_LANGUAGE_PREFERENCES,
@@ -48,8 +52,13 @@ export function ExtensionBrowserCard() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([listInstalledExtensions(), fetchExternalPlayerPath(), fetchLanguagePreferences()])
-      .then(([installed, path, languagePreferences]) => {
+    Promise.all([
+      listInstalledExtensions(),
+      fetchExternalPlayerPath(),
+      fetchLanguagePreferences(),
+      fetchLocalProgress(),
+    ])
+      .then(([installed, path, languagePreferences, library]) => {
         if (!active) {
           return;
         }
@@ -59,6 +68,7 @@ export function ExtensionBrowserCard() {
         setExtensionId((current) => current || enabled[0]?.id || "");
         setPlayerPath(path);
         setLanguages(languagePreferences);
+        setTracked(library);
       })
       .catch((cause: unknown) => {
         if (active) {
@@ -72,6 +82,7 @@ export function ExtensionBrowserCard() {
   }, []);
 
   const resetSelection = () => {
+    setTrackedAnimeId("");
     setSelected(null);
     setEpisodes(null);
     setEpisode(null);
@@ -104,6 +115,7 @@ export function ExtensionBrowserCard() {
     setLoading(true);
     setError(null);
     setSelected(item);
+    setTrackedAnimeId("");
     setEpisodes(null);
     setEpisode(null);
     setSources(null);
@@ -200,16 +212,8 @@ export function ExtensionBrowserCard() {
 
     try {
       const profile = await fetchPlaybackProfile();
-      const animeId = Number.parseInt(selected.id, 10);
-      const context =
-        Number.isInteger(animeId) && animeId > 0
-          ? {
-              animeId,
-              title: selected.title,
-              episode: episode.number,
-              totalEpisodes: null,
-            }
-          : null;
+      const trackedEntry = tracked.find((item) => String(item.animeId) === trackedAnimeId) ?? null;
+      const context = playbackContextFor(trackedEntry, episode.number);
 
       await startPlayback(playerPath, {
         url: source.url,
@@ -221,7 +225,11 @@ export function ExtensionBrowserCard() {
       });
 
       window.dispatchEvent(new Event(PLAYER_STARTED_EVENT));
-      setMessage(`Reproduciendo ${source.quality} en Kiseki (mpv).`);
+      setMessage(
+        context === null
+          ? `Reproduciendo ${source.quality} en Kiseki (mpv).`
+          : `Reproduciendo ${source.quality} en Kiseki (mpv); el progreso se guardará en tu biblioteca.`,
+      );
     } catch (cause) {
       setError(describeError(cause));
     }
@@ -333,6 +341,35 @@ export function ExtensionBrowserCard() {
                   ))}
                 </div>
               )}
+            </div>
+          ) : null}
+
+          {selected !== null ? (
+            <div className="space-y-1.5">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+                Guardar progreso
+              </h3>
+              <select
+                value={trackedAnimeId}
+                className="input max-w-sm"
+                onChange={(event) => setTrackedAnimeId(event.target.value)}
+              >
+                <option value="">Sin vincular (no se guarda)</option>
+                {tracked.map((item) => (
+                  <option key={item.animeId} value={item.animeId}>
+                    {item.title}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-slate-600">
+                El progreso solo se guarda si vinculas la reproducción con una entrada de tu
+                biblioteca.
+              </p>
+              {tracked.length === 0 ? (
+                <p className="text-[11px] text-slate-600">
+                  Tu biblioteca está vacía: añade el anime desde el catálogo para poder vincularlo.
+                </p>
+              ) : null}
             </div>
           ) : null}
 

@@ -1,10 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import { isDesktopRuntime } from "./auth";
+import type { AnimeProgress } from "../types";
 import type { QualityProfileId } from "./player";
 
 /** Evento que avisa a la barra de que acaba de empezar una reproducción. */
 export const PLAYER_STARTED_EVENT = "kiseki:player-started";
+
+/** Evento del backend cuando el auto-tracking guarda un episodio. */
+export const PROGRESS_SAVED_EVENT = "kiseki:progress-saved";
 
 /** Contexto del título para guardar el progreso automáticamente. */
 export interface PlaybackContext {
@@ -45,7 +49,6 @@ export interface PlaybackStatus {
   position: number;
   duration: number;
   title: string | null;
-  ended: boolean;
   tracks: PlaybackTrack[];
 }
 
@@ -56,7 +59,6 @@ export const INACTIVE_PLAYBACK: PlaybackStatus = {
   position: 0,
   duration: 0,
   title: null,
-  ended: false,
   tracks: [],
 };
 
@@ -92,14 +94,6 @@ export function describeTrack(track: PlaybackTrack): string {
   return track.codec === null ? label : `${label} · ${track.codec}`;
 }
 
-/** Umbral a partir del cual el episodio cuenta como visto. */
-export const PLAYBACK_COMPLETION_THRESHOLD = 0.85;
-
-/** Indica si la posición alcanza el umbral de finalización. */
-export function isPlaybackComplete(status: PlaybackStatus): boolean {
-  return status.duration > 0 && status.position / status.duration >= PLAYBACK_COMPLETION_THRESHOLD;
-}
-
 /** Porcentaje reproducido entre 0 y 100. */
 export function playbackProgress(status: PlaybackStatus): number {
   if (status.duration <= 0) {
@@ -107,6 +101,28 @@ export function playbackProgress(status: PlaybackStatus): number {
   }
 
   return Math.min(100, Math.max(0, (status.position / status.duration) * 100));
+}
+
+/**
+ * Contexto de auto-tracking a partir de una entrada elegida por el usuario.
+ *
+ * No se deduce nunca del id de la extensión: sin una entrada vinculada
+ * explícitamente devuelve `null` y la reproducción no guarda progreso.
+ */
+export function playbackContextFor(
+  tracked: AnimeProgress | null,
+  episode: number,
+): PlaybackContext | null {
+  if (tracked === null || !Number.isInteger(tracked.animeId) || tracked.animeId <= 0) {
+    return null;
+  }
+
+  return {
+    animeId: tracked.animeId,
+    title: tracked.title,
+    episode,
+    totalEpisodes: tracked.totalEpisodes,
+  };
 }
 
 /** Arranca mpv con el perfil indicado y devuelve su estado inicial. */
