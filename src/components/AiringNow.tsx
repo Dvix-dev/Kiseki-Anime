@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { fetchAiringAnime, type AiringAnime } from "../services/catalog";
 import { isDesktopRuntime } from "../services/auth";
+import { fetchAiringAnime, type AiringAnime } from "../services/catalog";
+import { AnimeGrid } from "./AnimeGrid";
+import { Icon } from "./Icon";
 
 interface AiringNowProps {
   onSelect?: (animeId: number) => void;
@@ -35,45 +37,41 @@ export function AiringNow({ onSelect }: AiringNowProps = {}) {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">En emisión</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="card-title">
+          <Icon name="sparkles" className="h-3.5 w-3.5 text-kiseki-300" />
+          En emisión
+        </h2>
+        {items !== null && items.length > 0 ? (
+          <p className="text-xs text-slate-500">
+            {items.length} {items.length === 1 ? "título" : "títulos"} · ordenados por popularidad
+          </p>
+        ) : null}
+      </div>
 
       {error ? <p className="text-xs text-rose-400">{error}</p> : null}
 
       {!desktop ? (
         <p className="text-sm text-slate-500">El catálogo se carga desde la app de escritorio.</p>
       ) : items === null ? (
-        <p className="text-sm text-slate-500">Cargando catálogo…</p>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 5 }, (_, index) => (
+            <div key={index} className="skeleton aspect-[2/3] w-full" />
+          ))}
+        </div>
       ) : items.length === 0 ? (
         <p className="text-sm text-slate-500">No hay títulos en emisión ahora mismo.</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {items.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="w-full space-y-2 text-left"
-                onClick={() => onSelect?.(item.id)}
-              >
-                {item.coverUrl ? (
-                  <img
-                    src={item.coverUrl}
-                    alt={`Portada de ${item.title}`}
-                    loading="lazy"
-                    className="aspect-[2/3] w-full rounded-lg border border-oled-border object-cover"
-                  />
-                ) : (
-                  <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg border border-oled-border text-xs text-slate-600">
-                    Sin portada
-                  </div>
-                )}
-                <p className="line-clamp-2 text-sm text-white">{item.title}</p>
-                <p className="text-xs text-slate-500">
-                  {item.episodes === null ? "Episodios por anunciar" : `${item.episodes} episodios`}
-                </p>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <AnimeGrid
+          items={items.map((item) => ({
+            id: item.id,
+            title: item.title,
+            coverUrl: item.coverUrl,
+            subtitle:
+              item.episodes === null ? "Episodios por anunciar" : `${item.episodes} episodios`,
+          }))}
+          onSelect={onSelect}
+        />
       )}
     </section>
   );

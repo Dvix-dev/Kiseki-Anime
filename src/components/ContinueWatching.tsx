@@ -140,15 +140,13 @@ export function ContinueWatching() {
   return (
     <section className="card space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-          Seguir viendo
-        </h2>
+        <h2 className="card-title">Seguir viendo</h2>
         <div className="flex flex-wrap gap-2">
           {(["anilist", "mal"] as const).map((source) => (
             <button
               key={source}
               type="button"
-              className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+              className="btn btn-secondary"
               disabled={!desktop || importing !== null}
               onClick={() => void importLibrary(source)}
             >

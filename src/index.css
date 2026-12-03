@@ -33,14 +33,146 @@
   body {
     @apply bg-oled-black font-sans text-slate-200 antialiased;
   }
+
+  ::selection {
+    background-color: rgb(var(--accent-strong) / 0.35);
+    color: white;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent) / 0.7);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-color: rgb(var(--oled-border)) transparent;
+    scrollbar-width: thin;
+  }
+
+  *::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-clip: content-box;
+    background-color: rgb(var(--oled-border));
+    border: 3px solid transparent;
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(82 82 96);
+  }
 }
 
 @layer components {
   .card {
-    @apply rounded-xl border border-oled-border bg-oled-surface p-5;
+    @apply relative rounded-2xl border border-oled-border/80 bg-oled-surface p-5;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.03),
+      0 24px 50px -42px rgb(0 0 0 / 0.95);
+  }
+
+  .card-title {
+    @apply flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-500;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.28em] text-kiseki-300/80;
   }
 
   .badge {
     @apply inline-flex items-center gap-1.5 rounded-full border border-oled-border bg-oled-raised px-3 py-1 text-xs font-medium text-slate-300;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply bg-kiseki-600 text-white hover:bg-kiseki-500;
+    box-shadow: 0 12px 28px -16px rgb(var(--accent-strong) / 0.9);
+  }
+
+  .btn-secondary {
+    @apply border border-oled-border bg-oled-raised/60 text-slate-300 hover:border-slate-500 hover:text-white;
+  }
+
+  .btn-ghost {
+    @apply text-slate-400 hover:bg-oled-raised hover:text-white;
+  }
+
+  .btn-xs {
+    @apply rounded-lg px-3 py-1 text-xs;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-oled-border bg-oled-raised/70 px-3 py-2 text-sm text-white transition-colors placeholder:text-slate-600 hover:border-slate-600 focus:border-kiseki-500 focus:outline-none;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-oled-border bg-oled-raised/60 px-3 py-1 text-xs font-medium text-slate-400 transition-colors hover:border-slate-500 hover:text-white;
+  }
+
+  .chip-active {
+    @apply border-kiseki-500/70 bg-kiseki-500/15 text-white;
+  }
+
+  .field-label {
+    @apply text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500;
+  }
+
+  .stat-label {
+    @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500;
+  }
+
+  .stat-value {
+    @apply mt-1 text-2xl font-semibold text-white;
+  }
+
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-oled-raised;
+  }
+}
+
+@layer utilities {
+  .animate-panel {
+    animation: panel-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-fade {
+    animation: fade-in 200ms ease-out both;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-panel,
+  .animate-fade {
+    animation: none;
   }
 }

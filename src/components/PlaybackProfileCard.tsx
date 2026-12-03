@@ -58,9 +58,7 @@ export function PlaybackProfileCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-        Perfil de calidad
-      </h2>
+      <h2 className="card-title">Perfil de calidad</h2>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {QUALITY_PROFILES.map((option) => {

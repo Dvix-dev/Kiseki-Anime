@@ -51,9 +51,7 @@ export function PersonalLibrary({ onSelect }: PersonalLibraryProps = {}) {
   return (
     <section className="card space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-          Mi biblioteca
-        </h2>
+        <h2 className="card-title">Mi biblioteca</h2>
         {items !== null && items.length > 0 ? (
           <p className="text-xs text-slate-500">
             {items.length} {items.length === 1 ? "título" : "títulos"}

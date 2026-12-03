@@ -68,9 +68,7 @@ export function LanguageCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-        Audio y subtítulos
-      </h2>
+      <h2 className="card-title">Audio y subtítulos</h2>
 
       <div className="space-y-2">
         <p className="text-xs uppercase tracking-widest text-slate-600">Audio preferido</p>

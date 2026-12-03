@@ -181,9 +181,7 @@ export function TrackingCard({ provider }: { provider: TrackingProvider }) {
             />
           ) : null}
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-              {provider.label}
-            </h2>
+            <h2 className="card-title">{provider.label}</h2>
             <p className="mt-1 text-sm text-slate-300">
               {viewer ? `Conectado como ${viewer.name}` : describeStatus(status, desktop)}
             </p>
@@ -200,7 +198,7 @@ export function TrackingCard({ provider }: { provider: TrackingProvider }) {
       <div className="flex flex-wrap gap-3">
         <button
           type="button"
-          className="rounded-lg bg-kiseki-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className="btn btn-primary"
           disabled={!canAct}
           onClick={() => void run(() => provider.connect())}
         >
@@ -210,7 +208,7 @@ export function TrackingCard({ provider }: { provider: TrackingProvider }) {
         {status?.connected ? (
           <button
             type="button"
-            className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+            className="btn btn-secondary"
             disabled={!desktop || busy}
             onClick={() => void run(() => provider.disconnect())}
           >
@@ -231,7 +229,7 @@ export function TrackingCard({ provider }: { provider: TrackingProvider }) {
 
         <button
           type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+          className="btn btn-secondary"
           disabled={!desktop || savingCredentials}
           onClick={() => setEditing((current) => !current)}
         >
@@ -254,7 +252,7 @@ export function TrackingCard({ provider }: { provider: TrackingProvider }) {
               type="text"
               value={clientId}
               placeholder="Client ID de la aplicación"
-              className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+              className="input"
               onChange={(event) => setClientId(event.target.value)}
             />
           </label>
@@ -265,7 +263,7 @@ export function TrackingCard({ provider }: { provider: TrackingProvider }) {
               type="password"
               value={clientSecret}
               placeholder={credentials?.hasSecret ? "Guardado · déjalo vacío para conservarlo" : ""}
-              className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+              className="input"
               onChange={(event) => setClientSecret(event.target.value)}
             />
           </label>
@@ -275,14 +273,14 @@ export function TrackingCard({ provider }: { provider: TrackingProvider }) {
             <input
               type="text"
               value={redirectUri}
-              className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+              className="input"
               onChange={(event) => setRedirectUri(event.target.value)}
             />
           </label>
 
           <button
             type="button"
-            className="rounded-lg bg-kiseki-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn btn-primary"
             disabled={!desktop || savingCredentials}
             onClick={() => void handleSaveCredentials()}
           >

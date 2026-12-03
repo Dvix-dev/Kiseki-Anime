@@ -65,7 +65,7 @@ export function ThemeCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">Apariencia</h2>
+      <h2 className="card-title">Apariencia</h2>
 
       <div className="space-y-2">
         <p className="text-xs uppercase tracking-widest text-slate-600">Tema</p>

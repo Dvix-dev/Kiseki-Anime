@@ -9,9 +9,10 @@ interface LibraryPageProps {
 /** Biblioteca: buscador del catálogo y progreso personal. */
 export function LibraryPage({ onSelect }: LibraryPageProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
-        title="Biblioteca"
+        eyebrow="Biblioteca"
+        title="Tu colección"
         description="Busca en el catálogo y consulta los títulos que ya tienes en seguimiento."
       />
 

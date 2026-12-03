@@ -62,9 +62,7 @@ export function DeviceCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-        Pantalla móvil
-      </h2>
+      <h2 className="card-title">Pantalla móvil</h2>
 
       <div className="space-y-2">
         <p className="text-xs uppercase tracking-widest text-slate-600">Orientación</p>

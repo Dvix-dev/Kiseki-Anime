@@ -95,9 +95,7 @@ export function ExtensionsCard() {
   return (
     <section className="card space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-          Extensiones
-        </h2>
+        <h2 className="card-title">Extensiones</h2>
         {items !== null && items.length > 0 ? (
           <p className="text-xs text-slate-500">
             {items.length} {items.length === 1 ? "instalada" : "instaladas"}
@@ -125,13 +123,13 @@ export function ExtensionsCard() {
                   type="url"
                   value={url}
                   placeholder="https://example.com/manifest.json"
-                  className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+                  className="input"
                   onChange={(event) => setUrl(event.target.value)}
                 />
               </label>
               <button
                 type="submit"
-                className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+                className="btn btn-secondary"
                 disabled={busy || url.trim() === ""}
               >
                 Instalar desde URL
@@ -151,13 +149,13 @@ export function ExtensionsCard() {
                   type="text"
                   value={path}
                   placeholder="C:\\extensiones\\mi-extension\\manifest.json"
-                  className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+                  className="input"
                   onChange={(event) => setPath(event.target.value)}
                 />
               </label>
               <button
                 type="submit"
-                className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+                className="btn btn-secondary"
                 disabled={busy || path.trim() === ""}
               >
                 Instalar desde archivo

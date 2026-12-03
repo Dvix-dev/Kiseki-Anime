@@ -119,7 +119,7 @@ export function UpdateDialog() {
         <div className="mt-4 flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-lg border border-kiseki-500 bg-kiseki-500/20 px-4 py-2 text-sm font-medium text-white"
+            className="btn btn-primary"
             onClick={() => {
               remember();
               void openReleasePage().catch((cause: unknown) => setError(describeError(cause)));
@@ -127,11 +127,7 @@ export function UpdateDialog() {
           >
             Ver en GitHub
           </button>
-          <button
-            type="button"
-            className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300"
-            onClick={close}
-          >
+          <button type="button" className="btn btn-secondary" onClick={close}>
             Cerrar
           </button>
         </div>

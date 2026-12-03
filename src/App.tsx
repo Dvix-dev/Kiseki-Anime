@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { AppShell } from "./components/AppShell";
 import { AnimeDetail } from "./components/AnimeDetail";
@@ -34,14 +34,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (selectedAnime === null) {
-      return;
-    }
-
-    document.getElementById("anime-detail")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [selectedAnime]);
-
-  useEffect(() => {
     let active = true;
 
     fetchThemePreferences()
@@ -73,6 +65,8 @@ export default function App() {
     };
   }, []);
 
+  const closeAnime = useCallback(() => setSelectedAnime(null), []);
+
   const navigate = (target: AppRoute) => {
     if (window.location.hash === target) {
       setRoute(target);
@@ -95,9 +89,7 @@ export default function App() {
         <HomePage onSelect={setSelectedAnime} />
       )}
 
-      {selectedAnime === null ? null : (
-        <AnimeDetail animeId={selectedAnime} onClose={() => setSelectedAnime(null)} />
-      )}
+      {selectedAnime === null ? null : <AnimeDetail animeId={selectedAnime} onClose={closeAnime} />}
 
       <UpdateDialog />
     </AppShell>

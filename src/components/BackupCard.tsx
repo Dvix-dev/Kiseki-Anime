@@ -120,14 +120,12 @@ export function BackupCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-        Copia de seguridad
-      </h2>
+      <h2 className="card-title">Copia de seguridad</h2>
 
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+          className="btn btn-secondary"
           disabled={!desktop || busy}
           onClick={() => void runExport()}
         >
@@ -135,7 +133,7 @@ export function BackupCard() {
         </button>
         <button
           type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+          className="btn btn-secondary"
           disabled={!desktop || busy}
           onClick={() => void runImport()}
         >

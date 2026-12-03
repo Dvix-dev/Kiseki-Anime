@@ -130,9 +130,7 @@ export function UpdateCard() {
         highlighted ? "ring-2 ring-kiseki-500 ring-offset-2 ring-offset-oled-black" : ""
       }`}
     >
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-        Actualizaciones
-      </h2>
+      <h2 className="card-title">Actualizaciones</h2>
 
       <label className="flex items-start gap-2 text-xs text-slate-400">
         <input
@@ -159,7 +157,7 @@ export function UpdateCard() {
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+          className="btn btn-secondary"
           disabled={!desktop || busy}
           onClick={() => void checkNow()}
         >

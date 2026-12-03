@@ -178,9 +178,7 @@ export function ExtensionBrowserCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-        Explorar extensiones
-      </h2>
+      <h2 className="card-title">Explorar extensiones</h2>
 
       {!desktop ? (
         <p className="text-sm text-slate-500">
@@ -197,7 +195,7 @@ export function ExtensionBrowserCard() {
               Extensión
               <select
                 value={extensionId}
-                className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-slate-300"
+                className="input"
                 onChange={(event) => {
                   setExtensionId(event.target.value);
                   setResults(null);
@@ -218,14 +216,14 @@ export function ExtensionBrowserCard() {
                 type="search"
                 value={query}
                 placeholder="Ej. Big Buck Bunny"
-                className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+                className="input"
                 onChange={(event) => setQuery(event.target.value)}
               />
             </label>
 
             <button
               type="submit"
-              className="rounded-lg border border-kiseki-500 bg-kiseki-500/20 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+              className="btn btn-primary"
               disabled={loading || query.trim() === ""}
             >
               {loading ? "Buscando…" : "Buscar"}

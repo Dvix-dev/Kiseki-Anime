@@ -10,6 +10,8 @@ import {
   type SearchFilters,
   type SearchResult,
 } from "../services/search";
+import { AnimeGrid } from "./AnimeGrid";
+import { Icon } from "./Icon";
 
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 60 }, (_, index) => CURRENT_YEAR + 1 - index);
@@ -57,7 +59,8 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
+      <h2 className="card-title">
+        <Icon name="search" className="h-3.5 w-3.5 text-kiseki-300" />
         Buscar en el catálogo
       </h2>
 
@@ -65,22 +68,22 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
         className="grid gap-3 md:grid-cols-2 lg:grid-cols-5"
         onSubmit={(event) => void submit(event)}
       >
-        <label className="flex flex-col gap-1 text-xs text-slate-500 lg:col-span-2">
-          Título
+        <label className="flex flex-col gap-1.5 lg:col-span-2">
+          <span className="field-label">Título</span>
           <input
             type="search"
             value={draft.search}
             placeholder="Ej. Frieren"
-            className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+            className="input"
             onChange={(event) => update("search", event.target.value)}
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs text-slate-500">
-          Género
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Género</span>
           <select
             value={draft.genre ?? ""}
-            className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-slate-300"
+            className="input"
             onChange={(event) => update("genre", event.target.value || null)}
           >
             <option value="">Todos</option>
@@ -92,11 +95,11 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
           </select>
         </label>
 
-        <label className="flex flex-col gap-1 text-xs text-slate-500">
-          Año
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Año</span>
           <select
             value={draft.year ?? ""}
-            className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-slate-300"
+            className="input"
             onChange={(event) =>
               update("year", event.target.value ? Number(event.target.value) : null)
             }
@@ -110,11 +113,11 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
           </select>
         </label>
 
-        <label className="flex flex-col gap-1 text-xs text-slate-500">
-          Formato
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Formato</span>
           <select
             value={draft.format ?? ""}
-            className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-slate-300"
+            className="input"
             onChange={(event) => update("format", event.target.value || null)}
           >
             <option value="">Todos</option>
@@ -126,11 +129,11 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
           </select>
         </label>
 
-        <label className="flex flex-col gap-1 text-xs text-slate-500">
-          Estado
+        <label className="flex flex-col gap-1.5">
+          <span className="field-label">Estado</span>
           <select
             value={draft.status ?? ""}
-            className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-slate-300"
+            className="input"
             onChange={(event) => update("status", event.target.value || null)}
           >
             <option value="">Todos</option>
@@ -144,9 +147,10 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
 
         <button
           type="submit"
-          className="rounded-lg border border-kiseki-500 bg-kiseki-500/20 px-4 py-2 text-sm font-medium text-white disabled:opacity-40 lg:col-span-5 lg:justify-self-start"
+          className="btn btn-primary lg:col-span-5 lg:justify-self-start"
           disabled={!desktop || loading}
         >
+          <Icon name="search" className="h-4 w-4" />
           {loading ? "Buscando…" : "Buscar"}
         </button>
       </form>
@@ -166,32 +170,15 @@ export function GlobalSearch({ onSelect }: GlobalSearchProps = {}) {
           <p className="text-xs text-slate-500">
             {results.length} {results.length === 1 ? "resultado" : "resultados"}
           </p>
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {results.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className="w-full space-y-2 text-left"
-                  onClick={() => onSelect?.(item.id)}
-                >
-                  {item.coverUrl ? (
-                    <img
-                      src={item.coverUrl}
-                      alt={`Portada de ${item.title}`}
-                      loading="lazy"
-                      className="aspect-[2/3] w-full rounded-lg border border-oled-border object-cover"
-                    />
-                  ) : (
-                    <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg border border-oled-border text-xs text-slate-600">
-                      Sin portada
-                    </div>
-                  )}
-                  <p className="line-clamp-2 text-sm text-white">{item.title}</p>
-                  <p className="text-xs text-slate-500">{resultMeta(item)}</p>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <AnimeGrid
+            items={results.map((item) => ({
+              id: item.id,
+              title: item.title,
+              coverUrl: item.coverUrl,
+              subtitle: resultMeta(item),
+            }))}
+            onSelect={onSelect}
+          />
         </>
       )}
     </section>

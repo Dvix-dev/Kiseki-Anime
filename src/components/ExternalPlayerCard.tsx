@@ -125,9 +125,7 @@ export function ExternalPlayerCard() {
 
   return (
     <section className="card space-y-4">
-      <h2 className="text-sm font-semibold uppercase tracking-widest text-slate-500">
-        Reproductor externo
-      </h2>
+      <h2 className="card-title">Reproductor externo</h2>
 
       <div className="space-y-2">
         <p className="text-xs uppercase tracking-widest text-slate-600">Reproductor detectado</p>
@@ -178,7 +176,7 @@ export function ExternalPlayerCard() {
           type="text"
           value={path}
           placeholder="C:\\Program Files\\mpv\\mpv.exe"
-          className="rounded-lg border border-oled-border bg-oled-raised px-3 py-2 text-sm text-white placeholder:text-slate-600"
+          className="input"
           onChange={(event) => setPath(event.target.value)}
         />
       </label>
@@ -186,7 +184,7 @@ export function ExternalPlayerCard() {
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+          className="btn btn-secondary"
           disabled={!desktop || busy}
           onClick={() => void save()}
         >
@@ -194,7 +192,7 @@ export function ExternalPlayerCard() {
         </button>
         <button
           type="button"
-          className="rounded-lg border border-oled-border px-4 py-2 text-sm text-slate-300 disabled:opacity-40"
+          className="btn btn-secondary"
           disabled={!desktop || busy || path.trim() === ""}
           onClick={() => void test()}
         >
