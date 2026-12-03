@@ -109,7 +109,9 @@ Objetivo: Preparar Kiseki Anime para el público general.
   - [x] Diálogo nativo del sistema para elegir el archivo de exportación o importación (`tauri-plugin-dialog`).
   - [x] Copia automática diaria en la carpeta de datos, con retención de las 7 últimas y comprobación al arrancar y cada hora.
 - [ ] Optimización de consumo de RAM y tiempos de arranque en frío.
-- [ ] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`).
+- [~] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`).
+  - [x] Instaladores de Windows `.msi` y `.exe` (NSIS) generados con Tauri 0.1.0 y comprobados en el equipo actual.
+  - [ ] Instaladores de Linux, macOS y Android (requieren CI o equipos con esos sistemas).
 - [ ] Revisión final de documentación, guía de optimización visual (Anime4K / Magpie / Lossless Scaling / SVPlayer) y publicación de la release `v1.0.0`.
   - [x] README y guía de optimización con el estado real: el motor `libmpv` aún no está integrado y la app compila sin él.
   - [ ] Guía definitiva de Anime4K / Magpie / Lossless Scaling / SVPlayer y release `v1.0.0`.

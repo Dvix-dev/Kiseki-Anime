@@ -95,6 +95,8 @@ pnpm tauri dev
 pnpm tauri build
 ```
 
+En Windows, `pnpm tauri build` deja el instalador `.msi` y el `.exe` (NSIS) en `src-tauri/target/release/bundle/`. Los bundles de Linux, macOS y Android requieren compilar en cada sistema o en CI.
+
 Para conectar tu cuenta de AniList, rellena `ANILIST_CLIENT_ID` y `ANILIST_CLIENT_SECRET` en `.env` y registra en AniList la redirect URI exacta de `ANILIST_REDIRECT_URI` (`http://127.0.0.1:1421/auth/anilist/callback` por defecto). El token se guarda solo en la base SQLite local.
 
 El progreso se guarda primero en local y se encola en SQLite. La cola pendiente se reintenta al arrancar la app, cada cinco minutos y en cuanto la interfaz recupera la conexión, sin volver a encolar lo ya enviado. Desde la ficha de un anime puedes marcar hasta un episodio como visto; si hay una cuenta conectada, el cambio entra en la cola de sincronización.
