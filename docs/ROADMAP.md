@@ -112,6 +112,7 @@ Objetivo: Fluidez táctil y delegación limpia a reproductores externos de alto 
 - [x] Implementar lanzador de **reproductor externo** (Intents en Android / URL Schemes en iOS) pasando URL del stream, subtítulos y título del capítulo hacia **SVPlayer**, **MPV-Android**, VLC o MX Player.
   - [x] Android: plugin Kotlin `ExternalPlayerPlugin` registrado desde Rust y comando `external_player_play_android`; `ACTION_VIEW` con `video/*`, selector del sistema y extras `title`, `subs`/`subs.enable` y `position` (ms).
   - [x] Los botones de reproducir y de reproductor externo usan el selector nativo cuando la app corre en Android, con la posición de reanudación incluida.
+  - [x] El intent está cubierto por tests JVM con Robolectric (`ExternalPlayerIntentTest`): acción, MIME, permiso de lectura, extras y omisión de valores vacíos.
   - [ ] iOS: URL Schemes / `UIDocumentInteractionController`.
   - [ ] Probar el selector en un dispositivo real: no hay ninguno conectado y el intent no se puede ejercitar sin él.
 - [~] Implementar captura de retorno desde reproductor externo (actualización automática o diálogo rápido en 1 toque para sincronizar el capítulo visto).
