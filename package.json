@@ -1,7 +1,7 @@
 {
   "name": "kiseki-anime",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Cliente de anime de código abierto con 4K reescalado y 60fps",
   "type": "module",
   "packageManager": "pnpm@12.25.1",

@@ -1,6 +1,6 @@
 [package]
 name = "kiseki-anime"
-version = "0.1.0"
+version = "1.0.0"
 description = "Kiseki Anime — cliente de anime multiplataforma con 4K reescalado y 60fps"
 authors = ["David Escutia de Haro"]
 edition = "2021"

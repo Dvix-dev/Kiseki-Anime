@@ -126,15 +126,15 @@ Objetivo: Preparar Kiseki Anime para el público general.
   - [x] Aviso con las novedades de cada versión nueva, una sola vez por versión y desactivable por separado.
   - [x] Enlace del aviso a Ajustes con resaltado temporal de la tarjeta de actualizaciones.
 - [ ] Optimización de consumo de RAM y tiempos de arranque en frío.
-- [~] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`).
-  - [x] Instaladores de Windows `.msi` y `.exe` (NSIS) generados con Tauri 0.1.0 y comprobados en el equipo actual.
+- [~] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`). Escritorio cerrado en `v1.0.0`; Android sigue pendiente.
+  - [x] Instaladores de Windows `.msi` y `.exe` (NSIS) de la release `v1.0.0` recompilados y comprobados en el equipo actual.
   - [x] Workflow `Desktop Bundles` para compilar y adjuntar los instaladores en cada tag `v*` o bajo demanda.
   - [x] Instaladores de Linux (AppImage y DEB) y macOS (DMG) generados en CI y verificados.
   - [~] Android: APK universal de depuración compilado en CI con el SDK/NDK y el proyecto generado por `tauri android init`.
   - [ ] APK/AAB de release firmado y prueba en un dispositivo real.
-- [ ] Revisión final de documentación, guía de optimización visual (Anime4K / Magpie / Lossless Scaling / SVPlayer) y publicación de la release `v1.0.0`.
+- [~] Revisión final de documentación, guía de optimización visual (Anime4K / Magpie / Lossless Scaling / SVPlayer) y publicación de la release `v1.0.0`.
   - [x] README y guía de optimización con el estado real: el motor mpv aún no está conectado por IPC y la app compila sin él.
-  - [ ] Guía definitiva de Anime4K / Magpie / Lossless Scaling / SVPlayer y release `v1.0.0`.
+  - [ ] Publicar la release `v1.0.0` en GitHub con el tag `v*`; los instaladores de escritorio ya están compilados y probados en local.
 
 ## EXTRAS A FUTURO:
 - Añadir Discord Rich Presence

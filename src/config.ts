@@ -1,7 +1,7 @@
 /** Metadatos estáticos de la aplicación (sin secretos, aptos para el cliente). */
 export const APP_METADATA = {
   name: "Kiseki Anime",
-  version: "0.1.0",
+  version: "1.0.0",
   phase: "Fase 3 — Motor de Reproducción Next-Level",
   engineStatus: "Motor mpv por IPC con shaders Anime4K incluidos y filtro VapourSynth opcional.",
 } as const;

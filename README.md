@@ -2,7 +2,7 @@
 
 > **Anime al siguiente nivel.** Un cliente de código abierto, ultraligero y multiplataforma diseñado para disfrutar del anime en **4K reescalado y 60fps**, con sincronización total y arquitectura 100% agnóstica.
 
-![Estado](https://img.shields.io/badge/Estado-En%20Desarrollo-blueviolet?style=for-the-badge)
+![Estado](https://img.shields.io/badge/Estado-v1.0.0-blueviolet?style=for-the-badge)
 ![Tauri](https://img.shields.io/badge/Tauri-v2-24C8DB?style=for-the-badge&logo=tauri&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-Backend-000000?style=for-the-badge&logo=rust&logoColor=white)
 ![Plataformas](https://img.shields.io/badge/Plataformas-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20iOS-success?style=for-the-badge)
@@ -16,12 +16,12 @@
 
 ### Características Principales
 
-* **🎨 Calidad Visual "Next-Level" (PC) — en desarrollo:** El motor elegido es **mpv**, controlado desde la app, con perfiles en un clic para reescalado **4K (Anime4K)** e interpolación a **60fps**. Hoy la app guarda el perfil y lanza mpv como reproductor externo; el control por IPC (posición, pistas, AniSkip) llega en el siguiente hito.
+* **🎨 Calidad Visual "Next-Level" (PC):** El motor es **mpv**, controlado por IPC desde la app, con perfiles en un clic para reescalado **4K (Anime4K v4.0.1)** e interpolación a **60fps**. La app lee posición, duración y pistas en vivo, y permite pausar, saltar, cambiar de pista y detener la sesión.
 * **🔄 Sincronización Total:** Integración bidireccional con **AniList** y **MyAnimeList (MAL)**. Guarda el episodio y el segundo exacto en tu base de datos local SQLite, con soporte offline y sincronización automática al recuperar conexión.
 * **📱 Experiencia Móvil Fluida — en desarrollo:** La interfaz ya se adapta a pantallas táctiles con barra inferior; la delegación de la reproducción a **reproductores externos** (SVPlayer, MPV-Android, VLC, MX Player, mpv∞) y la captura de retorno están en el roadmap.
 * **🧩 Sistema de Extensiones Agnóstico:** El núcleo de Kiseki no aloja ni incluye contenido. Funciona mediante un contrato estándar de plugins externos que el usuario gestiona de forma independiente.
 * **⚡ Ultraligero:** Construido con **Tauri v2** y **Rust**, consumiendo una fracción de la memoria RAM que requieren los clientes basados en Electron.
-* **⏭️ Comodidad Real:** Cliente de **AniSkip** y preferencias de audio (doblaje, original o inglés) y subtítulos ya persistidas; el botón de saltar intro/outro y la elección de pista llegarán con el motor de reproducción. Incluye modo oscuro OLED.
+* **⏭️ Comodidad Real:** Cliente de **AniSkip** con botón de saltar intro/outro, preferencias de audio (doblaje, original o inglés) y subtítulos persistidas, y elección de la pista durante la reproducción. Incluye modo oscuro OLED.
 
 ---
 
@@ -50,7 +50,7 @@
 
 - Reproductor nativo e Intents/URL Schemes en móvil, con captura de retorno.
 - Medición de consumo de RAM y arranque en frío, y APK/AAB de Android firmado.
-- Guía de optimización definitiva y release `v1.0.0`.
+- Publicación de la release `v1.0.0` en GitHub; los instaladores de escritorio ya se compilan y prueban en local.
 
 La aplicación compila y se ejecuta sin dependencias nativas de vídeo; para reproducir necesita `mpv` (o `mpv.net`) instalado, en el `PATH` o como copia portable junto al ejecutable.
 
@@ -130,8 +130,8 @@ Tras `pnpm tauri build`, o al descargar un artefacto del workflow `Desktop Bundl
 | Archivo | Ruta | Uso |
 | --- | --- | --- |
 | Ejecutable portable | `src-tauri/target/release/kiseki-anime.exe` | Abrirlo directamente, sin instalar. Ya lleva la interfaz compilada. |
-| Instalador MSI | `src-tauri/target/release/bundle/msi/Kiseki Anime_0.1.0_x64_en-US.msi` | Instalación con Windows Installer. |
-| Instalador NSIS | `src-tauri/target/release/bundle/nsis/Kiseki Anime_0.1.0_x64-setup.exe` | Instalador `.exe` habitual. |
+| Instalador MSI | `src-tauri/target/release/bundle/msi/Kiseki Anime_1.0.0_x64_en-US.msi` | Instalación con Windows Installer. |
+| Instalador NSIS | `src-tauri/target/release/bundle/nsis/Kiseki Anime_1.0.0_x64-setup.exe` | Instalador `.exe` habitual. |
 
 Si cambias el frontend o el backend, vuelve a ejecutar `pnpm tauri build`: los binarios no se actualizan solos. `pnpm tauri dev` no genera ningún `.exe`; abre la app desde el propio comando. Para compilar el ejecutable sin generar instaladores, usa `pnpm tauri build --no-bundle`. No uses `cargo build --release` a secas: sin la feature `custom-protocol` que añade el CLI, Tauri produce un binario en modo desarrollo que intenta cargar `http://127.0.0.1:1420` y la ventana muestra «conexión rechazada».
 
@@ -147,7 +147,7 @@ El gestor de extensiones instala manifiestos `manifest.json` desde una URL o una
 
 Las preferencias de audio (doblaje, original o inglés) y de subtítulos se guardan en SQLite y se envían a la extensión al resolver fuentes; dentro de cada fuente se elige la primera pista que coincida con los idiomas preferidos. Durante la reproducción, la barra lee las pistas reales del archivo y permite cambiar la de audio o activar y desactivar los subtítulos.
 
-El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y aplica un umbral de finalización del 85 % al auto-tracking. El marcado automático ya funciona con el motor IPC; el botón de salto espera a que la ficha exponga el id de MyAnimeList que pide AniSkip.
+El backend consulta la API pública de AniSkip para obtener los tramos de intro y outro de cada episodio y aplica un umbral de finalización del 85 % al auto-tracking. El botón de salto aparece en la barra cuando la reproducción está vinculada a una entrada con id de MyAnimeList.
 
 El perfil de calidad visual (Estándar, Kiseki 4K, Kiseki Ultra o Experimental) se elige en **Ajustes → Reproducción**, se guarda en SQLite y se aplica al lanzar mpv: los perfiles de reescalado usan escaladores de alta calidad y los de 60 fps activan la interpolación.
 
