@@ -29,6 +29,7 @@ export function PlayerBar() {
   const [skipTimes, setSkipTimes] = useState<SkipTime[]>([]);
   const malId = status.context?.malId ?? null;
   const episode = status.context?.episode ?? null;
+  const episodeLength = status.duration > 0 ? Math.round(status.duration) : null;
 
   const refresh = useCallback(async () => {
     try {
@@ -62,7 +63,15 @@ export function PlayerBar() {
 
     setSkipTimes([]);
 
-    fetchSkipTimes(malId, episode)
+    // AniSkip filtra por la duración real del archivo; si esa release no tiene
+    // tiempos, se consultan todas las conocidas para no perder el botón.
+    const load = async () => {
+      const times = await fetchSkipTimes(malId, episode, episodeLength ?? undefined);
+
+      return times.length > 0 || episodeLength === null ? times : fetchSkipTimes(malId, episode);
+    };
+
+    load()
       .then((times) => {
         if (active) {
           setSkipTimes(times);
@@ -75,7 +84,7 @@ export function PlayerBar() {
     return () => {
       active = false;
     };
-  }, [status.active, malId, episode]);
+  }, [status.active, malId, episode, episodeLength]);
 
   const run = async (action: () => Promise<PlaybackStatus>) => {
     setBusy(true);

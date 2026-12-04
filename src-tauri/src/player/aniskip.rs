@@ -85,9 +85,10 @@ impl AniSkipClient {
 
     /// Recupera los tramos de intro y outro de un episodio.
     ///
-    /// `episode_length` mejora la precisión de AniSkip cuando se conoce la
-    /// duración real del episodio. Un episodio sin datos devuelve una lista
-    /// vacía, no un error.
+    /// AniSkip exige `episodeLength` en segundos y filtra por él; `0` consulta
+    /// todas las releases del episodio. Sin duración conocida se envía `0`
+    /// porque omitir el parámetro hace que la API responda `400`. Un episodio
+    /// sin datos devuelve una lista vacía, no un error.
     pub fn skip_times(
         &self,
         mal_id: u64,
@@ -98,9 +99,10 @@ impl AniSkipClient {
         query.append_pair("types[]", "op");
         query.append_pair("types[]", "ed");
 
-        if let Some(length) = episode_length {
-            query.append_pair("episodeLength", &length.to_string());
-        }
+        query.append_pair(
+            "episodeLength",
+            &episode_length.unwrap_or_default().to_string(),
+        );
 
         let url = format!(
             "{}/{}/{}?{}",

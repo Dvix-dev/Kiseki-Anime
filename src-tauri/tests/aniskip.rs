@@ -56,7 +56,7 @@ fn parses_opening_and_ending_times() {
 }
 
 #[test]
-fn missing_skip_times_return_an_empty_list() {
+fn missing_length_queries_every_release() {
     let (base, handle) = mock_server(
         "200 OK",
         r#"{"found":false,"results":[],"message":"No skip times found"}"#,
@@ -66,7 +66,10 @@ fn missing_skip_times_return_an_empty_list() {
     let times = client.skip_times(21, 1, None).expect("tiempos");
 
     assert!(times.is_empty());
-    handle.join().expect("servidor");
+
+    // AniSkip responde 400 si falta el parámetro: sin duración se pide con 0.
+    let request = handle.join().expect("servidor");
+    assert!(request.contains("episodeLength=0"));
 }
 
 #[test]
