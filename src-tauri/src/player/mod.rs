@@ -160,13 +160,15 @@ pub fn scaling_geometry(size: &str) -> Option<String> {
 ///
 /// Solo se acepta un archivo `.vpy` existente: el filtro `vapoursynth` de mpv
 /// no admite un script ausente y el perfil experimental debe degradar sin
-/// romper el arranque.
+/// romper el arranque. La ruta va con la etiqueta `file=`: sin ella mpv
+/// interpreta el valor como su primera opción (`buffered-frames`) y aborta al
+/// analizar la línea de comandos.
 pub fn vapoursynth_filter(script: Option<&Path>) -> Option<String> {
     script
         .filter(|path| {
             path.is_file() && path.extension().is_some_and(|extension| extension == "vpy")
         })
-        .map(|path| format!("--vf=vapoursynth={}", path.display()))
+        .map(|path| format!("--vf=vapoursynth=file={}", path.display()))
 }
 
 /// Opciones de `mpv` asociadas a un perfil de calidad.

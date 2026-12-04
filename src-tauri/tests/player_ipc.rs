@@ -117,8 +117,10 @@ fn vapoursynth_scripts_must_be_present_and_vpy() {
     assert!(vapoursynth_filter(Some(&text)).is_none());
     assert!(vapoursynth_filter(Some(&directory.join("ausente.vpy"))).is_none());
 
+    // mpv exige la etiqueta `file=`; sin ella trata la ruta como
+    // `buffered-frames` y aborta al analizar las opciones.
     let filter = vapoursynth_filter(Some(&script)).expect("filtro");
-    assert!(filter.starts_with("--vf=vapoursynth="));
+    assert!(filter.starts_with("--vf=vapoursynth=file="));
     assert!(filter.ends_with("rife.vpy"));
 
     let args = playback_args(

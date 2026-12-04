@@ -44,7 +44,7 @@
 - Reanudación: al volver a abrir ese episodio, mpv arranca en el segundo guardado (con unos segundos de retroceso para recuperar el contexto).
 - Modo ventana sin bordes de mpv (`--no-border`) y tamaños de ventana de 720p a 4K (`--geometry`), configurables en Ajustes → Reproducción para escalar la imagen con Lossless Scaling o Magpie.
 - Perfiles Kiseki 4K y Ultra con shaders Anime4K v4.0.1 empaquetados (MIT): modo A *Fast* para 4K y modo A *HQ* para Ultra, más interpolación nativa a 60 fps.
-- Perfil Experimental (IA): aplica un script `.vpy` propio (RIFE u otros filtros) mediante `--vf=vapoursynth`, configurable en Ajustes → Reproducción; sin script válido usa el escalado nativo.
+- Perfil Experimental (IA): aplica un script `.vpy` propio (RIFE u otros filtros) mediante `--vf=vapoursynth=file=…`, configurable en Ajustes → Reproducción; sin script válido usa el escalado nativo. Necesita VapourSynth instalado: sin su librería el filtro no carga y ese perfil no reproduce.
 
 **Pendiente**
 
