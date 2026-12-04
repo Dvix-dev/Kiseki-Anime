@@ -13,6 +13,7 @@
 //!   cargo test --test playback_live -- --ignored --nocapture
 //! ```
 
+use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
@@ -190,15 +191,31 @@ fn plays_the_mock_extension_with_anime4k_resume_and_borderless() {
     assert_eq!(fast.len(), 6);
     assert_eq!(hq.len(), 6);
 
-    // Kiseki 4K: estado en vivo por IPC, salto y pausa sobre mpv real.
-    eprintln!("arrancando Kiseki 4K");
-    let session = PlayerSession::start(
-        &player,
-        &playback_request(&url, QualityProfile::Kiseki4K),
+    // Subtítulo externo temporal para comprobar el cambio de pista.
+    let subtitle_path = std::env::temp_dir().join("kiseki-live.srt");
+    fs::write(
+        &subtitle_path,
+        "1\n00:00:01,000 --> 00:00:04,000\nKiseki Anime\n\n2\n00:00:05,000 --> 00:00:08,000\nPrueba de subtítulos\n",
+    )
+    .expect("subtítulo temporal");
+
+    let mut four_k = playback_request(&url, QualityProfile::Kiseki4K);
+    four_k.subtitle_url = Some(subtitle_path.to_string_lossy().to_string());
+
+    let args = playback_args(
+        &four_k,
+        &std::env::temp_dir().join("kiseki-live-4k.sock"),
         &fast,
         None,
-    )
-    .expect("mpv arranca con Kiseki 4K");
+    );
+    assert!(args
+        .iter()
+        .any(|arg| arg.starts_with("--sub-file=") && arg.ends_with("kiseki-live.srt")));
+
+    // Kiseki 4K: estado en vivo por IPC, cambio de pista, salto y pausa.
+    eprintln!("arrancando Kiseki 4K");
+    let session =
+        PlayerSession::start(&player, &four_k, &fast, None).expect("mpv arranca con Kiseki 4K");
 
     let playing = wait_for(&session, Duration::from_secs(25), |status| {
         status.position > 1.0 && status.duration > 0.0
@@ -217,6 +234,36 @@ fn plays_the_mock_extension_with_anime4k_resume_and_borderless() {
         playing.title.as_deref(),
         Some("Big Buck Bunny · Episodio 1")
     );
+
+    let subtitle = playing
+        .tracks
+        .iter()
+        .find(|track| track.kind == "sub")
+        .expect("pista de subtítulos externa");
+    assert!(subtitle.external);
+
+    session
+        .set_track("subtitle", Some(subtitle.id))
+        .expect("activar subtítulos");
+    wait_for(&session, Duration::from_secs(5), |status| {
+        status
+            .tracks
+            .iter()
+            .any(|track| track.kind == "sub" && track.selected)
+    })
+    .unwrap_or_else(|| panic!("el subtítulo no se activó: {:?}", session.status()));
+
+    session
+        .set_track("subtitle", None)
+        .expect("desactivar subtítulos");
+    wait_for(&session, Duration::from_secs(5), |status| {
+        status
+            .tracks
+            .iter()
+            .all(|track| track.kind != "sub" || !track.selected)
+    })
+    .unwrap_or_else(|| panic!("el subtítulo no se desactivó: {:?}", session.status()));
+    eprintln!("subtítulos activados y desactivados");
 
     session.seek(6.0).expect("salto a 6 s");
     let seeked = wait_for(&session, Duration::from_secs(10), |status| {
@@ -287,6 +334,36 @@ fn plays_the_mock_extension_with_anime4k_resume_and_borderless() {
     })
     .unwrap_or_else(|| panic!("Ultra no reproduce: {:?}", ultra_session.status()));
     assert!(ultra_status.active);
+    drop(ultra_session);
+
+    // Experimental (IA) sin script: degrada al escalado nativo y reproduce.
+    let mut experimental = playback_request(&url, QualityProfile::ExperimentalAi);
+    experimental.window_size = "native".to_string();
+
+    let args = playback_args(
+        &experimental,
+        &std::env::temp_dir().join("kiseki-live-vpy.sock"),
+        &[],
+        None,
+    );
+    assert!(!args.iter().any(|arg| arg.starts_with("--vf=")));
+
+    eprintln!("arrancando Experimental sin script");
+    let experimental_session = PlayerSession::start(&player, &experimental, &[], None)
+        .expect("mpv arranca con Experimental");
+    let experimental_status = wait_for(&experimental_session, Duration::from_secs(30), |status| {
+        status.position > 0.5
+    })
+    .unwrap_or_else(|| {
+        panic!(
+            "Experimental no reproduce: {:?}",
+            experimental_session.status()
+        )
+    });
+    assert!(experimental_status.active);
+
+    drop(experimental_session);
+    fs::remove_file(&subtitle_path).ok();
 }
 
 #[test]
