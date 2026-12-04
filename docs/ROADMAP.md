@@ -114,7 +114,10 @@ Objetivo: Fluidez táctil y delegación limpia a reproductores externos de alto 
   - [x] Los botones de reproducir y de reproductor externo usan el selector nativo cuando la app corre en Android, con la posición de reanudación incluida.
   - [ ] iOS: URL Schemes / `UIDocumentInteractionController`.
   - [ ] Probar el selector en un dispositivo real: no hay ninguno conectado y el intent no se puede ejercitar sin él.
-- [ ] Implementar captura de retorno desde reproductor externo (actualización automática o diálogo rápido en 1 toque para sincronizar el capítulo visto).
+- [~] Implementar captura de retorno desde reproductor externo (actualización automática o diálogo rápido en 1 toque para sincronizar el capítulo visto).
+  - [x] Android: el episodio entregado queda pendiente y, al volver del reproductor, un aviso ofrece marcarlo como visto; entra en la misma cola de sincronización que el resto de progreso.
+  - [ ] Probar el ciclo completo (selector, reproducción y regreso) en un dispositivo real.
+  - [ ] Escritorio: el reproductor externo no oculta el webview, así que necesita escuchar el foco de la ventana de Tauri.
 
 ---
 

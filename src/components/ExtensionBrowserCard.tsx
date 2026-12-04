@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { isDesktopRuntime } from "../services/auth";
 import {
@@ -24,7 +24,7 @@ import {
   type LanguagePreferences,
 } from "../services/languages";
 import { fetchBorderlessWindow, fetchPlaybackProfile, fetchWindowSize } from "../services/player";
-import { fetchLocalProgress } from "../services/library";
+import { fetchLocalProgress, recordWatchedEpisode } from "../services/library";
 import {
   formatPlaybackTime,
   PLAYER_STARTED_EVENT,
@@ -32,6 +32,14 @@ import {
   resumeSecondsFor,
   startPlayback,
 } from "../services/playerSession";
+import {
+  IDLE_RETURN_STATE,
+  markExternalEpisode,
+  noteExternalHidden,
+  noteExternalVisible,
+  type ExternalReturnState,
+  type PendingExternalEpisode,
+} from "../services/playbackReturn";
 import type { AnimeProgress } from "../types";
 import { Icon } from "./Icon";
 
@@ -54,6 +62,8 @@ export function ExtensionBrowserCard() {
   const [tracked, setTracked] = useState<AnimeProgress[]>([]);
   const [trackedAnimeId, setTrackedAnimeId] = useState("");
   const [playerPath, setPlayerPath] = useState<string | null>(null);
+  const returnState = useRef<ExternalReturnState>(IDLE_RETURN_STATE);
+  const [returned, setReturned] = useState<PendingExternalEpisode | null>(null);
   const [languages, setLanguages] = useState<LanguagePreferences>({
     ...DEFAULT_LANGUAGE_PREFERENCES,
     subtitles: [...DEFAULT_LANGUAGE_PREFERENCES.subtitles],
@@ -93,6 +103,62 @@ export function ExtensionBrowserCard() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!android) {
+      return;
+    }
+
+    const onVisibilityChange = () => {
+      const now = Date.now();
+
+      if (document.visibilityState === "hidden") {
+        returnState.current = noteExternalHidden(returnState.current, now);
+        return;
+      }
+
+      const outcome = noteExternalVisible(returnState.current, now);
+      returnState.current = outcome.state;
+
+      if (outcome.returned !== null) {
+        setReturned(outcome.returned);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [android]);
+
+  const confirmReturnedEpisode = async () => {
+    if (returned === null) {
+      return;
+    }
+
+    const episode = returned;
+    setReturned(null);
+    setError(null);
+
+    try {
+      const updated = await recordWatchedEpisode(
+        episode.animeId,
+        episode.title,
+        episode.episode,
+        episode.totalEpisodes,
+      );
+
+      setTracked((items) =>
+        items.some((item) => item.animeId === updated.animeId)
+          ? items.map((item) => (item.animeId === updated.animeId ? updated : item))
+          : [...items, updated],
+      );
+      setMessage(`Episodio ${episode.episode} marcado como visto.`);
+    } catch (cause) {
+      setError(describeError(cause));
+    }
+  };
 
   const resetSelection = () => {
     setTrackedAnimeId("");
@@ -245,6 +311,18 @@ export function ExtensionBrowserCard() {
 
     try {
       if (android) {
+        if (trackedEntry !== null) {
+          returnState.current = markExternalEpisode(
+            {
+              animeId: trackedEntry.animeId,
+              title: trackedEntry.title,
+              episode: episode.number,
+              totalEpisodes: trackedEntry.totalEpisodes,
+            },
+            Date.now(),
+          );
+        }
+
         await launchAndroidPlayer({
           url: source.url,
           subtitleUrl,
@@ -354,6 +432,30 @@ export function ExtensionBrowserCard() {
 
           {error ? <p className="text-xs text-rose-400">{error}</p> : null}
           {message ? <p className="text-xs text-slate-500">{message}</p> : null}
+
+          {returned !== null ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-kiseki-500/40 bg-kiseki-500/10 p-3">
+              <p className="text-sm text-slate-200">
+                ¿Has terminado el episodio {returned.episode} de {returned.title}?
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-xs"
+                  onClick={() => void confirmReturnedEpisode()}
+                >
+                  Marcar como visto
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-xs"
+                  onClick={() => setReturned(null)}
+                >
+                  Ahora no
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {results !== null && results.length === 0 ? (
             <p className="text-sm text-slate-500">La extensión no devolvió resultados.</p>
