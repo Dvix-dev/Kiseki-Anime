@@ -76,3 +76,8 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# ------------------- Artefactos generados de Android ------------------------
+# El CLI copia aquí las librerías Rust y el frontend en cada compilación.
+src-tauri/gen/android/app/src/main/jniLibs/
+src-tauri/gen/android/app/src/main/assets/
