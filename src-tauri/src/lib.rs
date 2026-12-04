@@ -19,6 +19,7 @@ pub mod auth;
 pub mod credentials;
 pub mod db;
 pub mod extensions;
+pub mod mobile;
 pub mod player;
 pub mod settings;
 pub mod sync;
@@ -1087,6 +1088,15 @@ fn external_player_launch(path: String, request: ExternalPlaybackRequest) -> Res
     launch_external_player(&path, &request).map_err(|error| error.to_string())
 }
 
+/// Abre un medio en el selector de reproductores del sistema (Android).
+#[tauri::command]
+fn external_player_play_android(
+    app: tauri::AppHandle,
+    request: ExternalPlaybackRequest,
+) -> Result<(), String> {
+    mobile::play(&app, &request).map_err(|error| error.to_string())
+}
+
 /// Carpeta de shaders Anime4K, empaquetada con la app o en el árbol de desarrollo.
 fn anime4k_shader_dir(app: &tauri::AppHandle) -> Option<PathBuf> {
     if let Ok(resources) = app.path().resource_dir() {
@@ -1334,8 +1344,12 @@ fn extension_remove(state: State<'_, AppState>, id: String) -> Result<bool, Stri
 /// Arranca la aplicación de escritorio.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let result = tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(mobile::external_player_plugin());
+
+    let result = builder
         .setup(|app| {
             let directory = app.path().app_data_dir()?;
             let database = Database::open(directory.join("kiseki.db"))?;
@@ -1401,6 +1415,7 @@ pub fn run() {
             set_external_player_path,
             detect_external_players,
             external_player_launch,
+            external_player_play_android,
             player_start,
             player_status,
             player_set_paused,

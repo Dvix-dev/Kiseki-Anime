@@ -63,3 +63,24 @@ export async function launchExternalPlayer(
 
   return invoke<number>("external_player_launch", { path, request });
 }
+
+/** Indica si la app corre en Android, donde no hay motor de reproducción propio. */
+export function isAndroidRuntime(): boolean {
+  return (
+    isDesktopRuntime() && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent)
+  );
+}
+
+/**
+ * Abre el medio en el selector de reproductores de Android.
+ *
+ * El sistema lista las apps instaladas que acepten `video/*`; la URL, el
+ * título, los subtítulos y la posición de reanudación viajan como extras.
+ */
+export async function launchAndroidPlayer(request: ExternalPlaybackRequest): Promise<void> {
+  if (!isAndroidRuntime()) {
+    throw new Error("El selector de reproductores requiere la app de Android");
+  }
+
+  await invoke("external_player_play_android", { request });
+}

@@ -6,6 +6,8 @@ import {
   DEMO_VIDEO_URL,
   detectPlayers,
   fetchExternalPlayerPath,
+  isAndroidRuntime,
+  launchAndroidPlayer,
   launchExternalPlayer,
   saveExternalPlayerPath,
   type InstalledPlayer,
@@ -18,6 +20,7 @@ function describeError(cause: unknown): string {
 /** Configuración y prueba del reproductor externo de escritorio. */
 export function ExternalPlayerCard() {
   const desktop = isDesktopRuntime();
+  const android = isAndroidRuntime();
   const [path, setPath] = useState("");
   const [players, setPlayers] = useState<InstalledPlayer[]>([]);
   const [busy, setBusy] = useState(false);
@@ -108,6 +111,18 @@ export function ExternalPlayerCard() {
     setMessage(null);
 
     try {
+      if (android) {
+        await launchAndroidPlayer({
+          url: DEMO_VIDEO_URL,
+          subtitleUrl: null,
+          title: "Big Buck Bunny",
+          startSeconds: 0,
+        });
+
+        setMessage("Selector de reproductores abierto con el vídeo de prueba.");
+        return;
+      }
+
       const pid = await launchExternalPlayer(path.trim(), {
         url: DEMO_VIDEO_URL,
         subtitleUrl: null,
@@ -193,7 +208,7 @@ export function ExternalPlayerCard() {
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={!desktop || busy || path.trim() === ""}
+          disabled={!desktop || busy || (!android && path.trim() === "")}
           onClick={() => void test()}
         >
           Probar con Big Buck Bunny
@@ -204,9 +219,11 @@ export function ExternalPlayerCard() {
       {message ? <p className="text-xs text-slate-500">{message}</p> : null}
 
       <p className="text-xs text-slate-600">
-        {desktop
-          ? "Se detecta mpv y mpv.net en el PATH, en sus carpetas de instalación y junto al ejecutable de la app. También puedes elegir cualquier otro binario o escribir su ruta: se lanzan argumentos de mpv (--start, --sub-file, --force-media-title) y la ruta se guarda en SQLite."
-          : "El reproductor externo se configura desde la app de escritorio."}
+        {android
+          ? "En Android no se usa una ruta: al abrir una fuente se muestra el selector del sistema con las apps instaladas que acepten vídeo, y el episodio viaja con su título, sus subtítulos y la posición de reanudación."
+          : desktop
+            ? "Se detecta mpv y mpv.net en el PATH, en sus carpetas de instalación y junto al ejecutable de la app. También puedes elegir cualquier otro binario o escribir su ruta: se lanzan argumentos de mpv (--start, --sub-file, --force-media-title) y la ruta se guarda en SQLite."
+            : "El reproductor externo se configura desde la app de escritorio."}
       </p>
     </section>
   );

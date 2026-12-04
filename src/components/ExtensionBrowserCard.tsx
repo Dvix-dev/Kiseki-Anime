@@ -12,7 +12,12 @@ import {
   type InstalledExtensionInfo,
 } from "../services/extensions";
 import { fetchAnimeDetail, malIdForTracked } from "../services/detail";
-import { fetchExternalPlayerPath, launchExternalPlayer } from "../services/externalPlayer";
+import {
+  fetchExternalPlayerPath,
+  isAndroidRuntime,
+  launchAndroidPlayer,
+  launchExternalPlayer,
+} from "../services/externalPlayer";
 import {
   DEFAULT_LANGUAGE_PREFERENCES,
   fetchLanguagePreferences,
@@ -37,6 +42,7 @@ function describeError(cause: unknown): string {
 /** Explorador de una extensión activa: búsqueda, episodios y fuentes. */
 export function ExtensionBrowserCard() {
   const desktop = isDesktopRuntime();
+  const android = isAndroidRuntime();
   const [extensions, setExtensions] = useState<InstalledExtensionInfo[]>([]);
   const [extensionId, setExtensionId] = useState("");
   const [query, setQuery] = useState("");
@@ -166,7 +172,7 @@ export function ExtensionBrowserCard() {
   };
 
   const openSource = async (source: ExtensionStreamSource) => {
-    if (!playerPath) {
+    if (!android && !playerPath) {
       setError("Configura la ruta del reproductor externo para abrir la fuente.");
       return;
     }
@@ -183,12 +189,29 @@ export function ExtensionBrowserCard() {
         ?.url ??
       source.subtitles[0]?.url ??
       null;
+    const title = `${selected.title} · Episodio ${episode.number}`;
 
     try {
+      if (android) {
+        await launchAndroidPlayer({
+          url: source.url,
+          subtitleUrl,
+          title,
+          startSeconds: 0,
+        });
+
+        setMessage(`Fuente ${source.quality} abierta en el reproductor que elijas.`);
+        return;
+      }
+
+      if (playerPath === null) {
+        return;
+      }
+
       await launchExternalPlayer(playerPath, {
         url: source.url,
         subtitleUrl,
-        title: `${selected.title} · Episodio ${episode.number}`,
+        title,
         startSeconds: 0,
       });
 
@@ -199,7 +222,7 @@ export function ExtensionBrowserCard() {
   };
 
   const playSource = async (source: ExtensionStreamSource) => {
-    if (!playerPath) {
+    if (!android && !playerPath) {
       setError("Configura el reproductor externo en Ajustes para reproducir.");
       return;
     }
@@ -216,9 +239,27 @@ export function ExtensionBrowserCard() {
         ?.url ??
       source.subtitles[0]?.url ??
       null;
+    const trackedEntry = tracked.find((item) => String(item.animeId) === trackedAnimeId) ?? null;
+    const startSeconds = resumeSecondsFor(trackedEntry, episode.number);
+    const title = `${selected.title} · Episodio ${episode.number}`;
 
     try {
-      const trackedEntry = tracked.find((item) => String(item.animeId) === trackedAnimeId) ?? null;
+      if (android) {
+        await launchAndroidPlayer({
+          url: source.url,
+          subtitleUrl,
+          title,
+          startSeconds,
+        });
+
+        setMessage(`Episodio ${episode.number} abierto en el reproductor que elijas.`);
+        return;
+      }
+
+      if (playerPath === null) {
+        return;
+      }
+
       const [profile, borderless, windowSize, detail] = await Promise.all([
         fetchPlaybackProfile(),
         fetchBorderlessWindow(),
@@ -232,12 +273,11 @@ export function ExtensionBrowserCard() {
         episode.number,
         malIdForTracked(detail, trackedEntry),
       );
-      const startSeconds = resumeSecondsFor(trackedEntry, episode.number);
 
       await startPlayback(playerPath, {
         url: source.url,
         subtitleUrl,
-        title: `${selected.title} · Episodio ${episode.number}`,
+        title,
         startSeconds,
         profile,
         borderless,
@@ -418,20 +458,22 @@ export function ExtensionBrowserCard() {
                         <button
                           type="button"
                           className="btn btn-primary btn-xs"
-                          disabled={playerPath === null}
+                          disabled={!android && playerPath === null}
                           onClick={() => void playSource(source)}
                         >
                           <Icon name="play" className="h-3 w-3" />
                           Reproducir
                         </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-xs"
-                          disabled={playerPath === null}
-                          onClick={() => void openSource(source)}
-                        >
-                          Reproductor externo
-                        </button>
+                        {android ? null : (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-xs"
+                            disabled={playerPath === null}
+                            onClick={() => void openSource(source)}
+                          >
+                            Reproductor externo
+                          </button>
+                        )}
                       </div>
                     </li>
                   ))}

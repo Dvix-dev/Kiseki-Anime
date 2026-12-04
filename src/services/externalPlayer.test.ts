@@ -4,6 +4,8 @@ import {
   DEMO_VIDEO_URL,
   detectPlayers,
   fetchExternalPlayerPath,
+  isAndroidRuntime,
+  launchAndroidPlayer,
   launchExternalPlayer,
   saveExternalPlayerPath,
 } from "./externalPlayer";
@@ -27,6 +29,21 @@ describe("reproductor externo", () => {
         startSeconds: 0,
       }),
     ).rejects.toThrow(/app de escritorio/);
+  });
+
+  it("no se considera Android fuera de Tauri", () => {
+    expect(isAndroidRuntime()).toBe(false);
+  });
+
+  it("rechaza el selector de Android fuera de la app móvil", async () => {
+    await expect(
+      launchAndroidPlayer({
+        url: DEMO_VIDEO_URL,
+        subtitleUrl: null,
+        title: "Big Buck Bunny",
+        startSeconds: 0,
+      }),
+    ).rejects.toThrow(/Android/);
   });
 
   it("usa un vídeo libre de derechos como demo", () => {
