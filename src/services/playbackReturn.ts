@@ -83,3 +83,44 @@ export function noteExternalVisible(
 
   return { state: IDLE_RETURN_STATE, returned: expired ? null : state.pending };
 }
+
+/** Suscripción al foco de la ventana; se inyecta para poder probar el ciclo. */
+export interface FocusSubscription {
+  onFocusChanged(handler: (focused: boolean) => void): Promise<() => void>;
+}
+
+/** Lector y escritor del estado, para no acoplar el observador al componente. */
+export interface ExternalReturnStore {
+  read(): ExternalReturnState;
+  write(state: ExternalReturnState): void;
+}
+
+/**
+ * Sigue el foco de la ventana para detectar la vuelta del reproductor externo.
+ *
+ * Perder el foco equivale a que el reproductor tape la app y recuperarlo
+ * equivale a volver, así que reutiliza las mismas reglas que el seguimiento
+ * de visibilidad del móvil. Devuelve la función para dejar de escuchar.
+ */
+export async function watchExternalReturn(
+  subscription: FocusSubscription,
+  store: ExternalReturnStore,
+  onReturned: (episode: PendingExternalEpisode) => void,
+  now: () => number = Date.now,
+): Promise<() => void> {
+  return subscription.onFocusChanged((focused) => {
+    const timestamp = now();
+
+    if (!focused) {
+      store.write(noteExternalHidden(store.read(), timestamp));
+      return;
+    }
+
+    const outcome = noteExternalVisible(store.read(), timestamp);
+    store.write(outcome.state);
+
+    if (outcome.returned !== null) {
+      onReturned(outcome.returned);
+    }
+  });
+}

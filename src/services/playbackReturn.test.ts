@@ -6,7 +6,10 @@ import {
   markExternalEpisode,
   noteExternalHidden,
   noteExternalVisible,
+  watchExternalReturn,
   type ExternalEpisodeInput,
+  type ExternalReturnState,
+  type PendingExternalEpisode,
 } from "./playbackReturn";
 
 const EPISODE: ExternalEpisodeInput = {
@@ -63,5 +66,82 @@ describe("retorno del reproductor externo", () => {
     const hidden = noteExternalHidden(IDLE_RETURN_STATE, 2_000);
 
     expect(hidden).toEqual(IDLE_RETURN_STATE);
+  });
+
+  it("el foco de escritorio pregunta al volver del reproductor", async () => {
+    let state: ExternalReturnState = markExternalEpisode(EPISODE, 1_000);
+    const subscription: { handler: ((focused: boolean) => void) | null } = { handler: null };
+    const returned: PendingExternalEpisode[] = [];
+    let stopped = false;
+
+    const stop = await watchExternalReturn(
+      {
+        onFocusChanged: (handler) => {
+          subscription.handler = handler;
+
+          return Promise.resolve(() => {
+            stopped = true;
+          });
+        },
+      },
+      {
+        read: () => state,
+        write: (next) => {
+          state = next;
+        },
+      },
+      (episode) => returned.push(episode),
+      () => 90_000,
+    );
+
+    const focus = subscription.handler;
+
+    if (focus === null) {
+      throw new Error("la suscripción no se registró");
+    }
+
+    focus(false);
+    focus(true);
+
+    expect(returned.map((episode) => episode.episode)).toEqual([12]);
+    expect(state).toEqual(IDLE_RETURN_STATE);
+
+    stop();
+    expect(stopped).toBe(true);
+  });
+
+  it("recuperar el foco sin haberlo perdido no pregunta", async () => {
+    let state: ExternalReturnState = markExternalEpisode(EPISODE, 1_000);
+    const subscription: { handler: ((focused: boolean) => void) | null } = { handler: null };
+    const returned: PendingExternalEpisode[] = [];
+
+    await watchExternalReturn(
+      {
+        onFocusChanged: (handler) => {
+          subscription.handler = handler;
+
+          return Promise.resolve(() => undefined);
+        },
+      },
+      {
+        read: () => state,
+        write: (next) => {
+          state = next;
+        },
+      },
+      (episode) => returned.push(episode),
+      () => 90_000,
+    );
+
+    const focus = subscription.handler;
+
+    if (focus === null) {
+      throw new Error("la suscripción no se registró");
+    }
+
+    focus(true);
+
+    expect(returned).toEqual([]);
+    expect(state.pending?.episode).toBe(12);
   });
 });

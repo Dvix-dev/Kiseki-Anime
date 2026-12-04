@@ -117,7 +117,7 @@ Objetivo: Fluidez táctil y delegación limpia a reproductores externos de alto 
 - [~] Implementar captura de retorno desde reproductor externo (actualización automática o diálogo rápido en 1 toque para sincronizar el capítulo visto).
   - [x] Android: el episodio entregado queda pendiente y, al volver del reproductor, un aviso ofrece marcarlo como visto; entra en la misma cola de sincronización que el resto de progreso.
   - [ ] Probar el ciclo completo (selector, reproducción y regreso) en un dispositivo real.
-  - [ ] Escritorio: el reproductor externo no oculta el webview, así que necesita escuchar el foco de la ventana de Tauri.
+  - [x] Escritorio: el explorador escucha el foco de la ventana de Tauri y reutiliza la misma máquina de estados que el móvil.
 
 ---
 

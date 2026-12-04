@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { isDesktopRuntime } from "../services/auth";
@@ -37,6 +38,7 @@ import {
   markExternalEpisode,
   noteExternalHidden,
   noteExternalVisible,
+  watchExternalReturn,
   type ExternalReturnState,
   type PendingExternalEpisode,
 } from "../services/playbackReturn";
@@ -131,6 +133,42 @@ export function ExtensionBrowserCard() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [android]);
+
+  useEffect(() => {
+    if (!desktop) {
+      return;
+    }
+
+    let stop: (() => void) | null = null;
+    let active = true;
+
+    void watchExternalReturn(
+      {
+        onFocusChanged: (handler) =>
+          getCurrentWindow().onFocusChanged((event) => handler(event.payload)),
+      },
+      {
+        read: () => returnState.current,
+        write: (state) => {
+          returnState.current = state;
+        },
+      },
+      (episode) => setReturned(episode),
+    )
+      .then((dispose) => {
+        if (active) {
+          stop = dispose;
+        } else {
+          dispose();
+        }
+      })
+      .catch((cause: unknown) => setError(describeError(cause)));
+
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [desktop]);
 
   const confirmReturnedEpisode = async () => {
     if (returned === null) {
@@ -272,6 +310,20 @@ export function ExtensionBrowserCard() {
 
       if (playerPath === null) {
         return;
+      }
+
+      const trackedEntry = tracked.find((item) => String(item.animeId) === trackedAnimeId) ?? null;
+
+      if (trackedEntry !== null) {
+        returnState.current = markExternalEpisode(
+          {
+            animeId: trackedEntry.animeId,
+            title: trackedEntry.title,
+            episode: episode.number,
+            totalEpisodes: trackedEntry.totalEpisodes,
+          },
+          Date.now(),
+        );
       }
 
       await launchExternalPlayer(playerPath, {
