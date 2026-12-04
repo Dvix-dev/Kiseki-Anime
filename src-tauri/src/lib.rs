@@ -1334,7 +1334,7 @@ fn extension_remove(state: State<'_, AppState>, id: String) -> Result<bool, Stri
 /// Arranca la aplicación de escritorio.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let directory = app.path().app_data_dir()?;
@@ -1417,6 +1417,10 @@ pub fn run() {
             extension_set_enabled,
             extension_remove
         ])
-        .run(tauri::generate_context!())
-        .expect("error al iniciar la ventana de Kiseki Anime");
+        .run(tauri::generate_context!());
+
+    if let Err(error) = result {
+        eprintln!("error al iniciar la ventana de Kiseki Anime: {error}");
+        std::process::exit(1);
+    }
 }
