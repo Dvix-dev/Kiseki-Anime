@@ -130,7 +130,7 @@ Objetivo: Preparar Kiseki Anime para el público general.
   - [x] Instaladores de Windows `.msi` y `.exe` (NSIS) de la release `v1.0.0` recompilados y comprobados en el equipo actual.
   - [x] Workflow `Desktop Bundles` para compilar y adjuntar los instaladores en cada tag `v*` o bajo demanda.
   - [x] Instaladores de Linux (AppImage y DEB) y macOS (DMG) generados en CI y verificados.
-  - [~] Android: APK universal de depuración compilado en CI con el SDK/NDK y el proyecto generado por `tauri android init`.
+  - [x] Android: proyecto generado con `tauri android init` (SDK 34, NDK 27) y APK universal de depuración compilado en CI y en local; queda probarlo en un dispositivo real.
   - [ ] APK/AAB de release firmado y prueba en un dispositivo real.
 - [~] Revisión final de documentación, guía de optimización visual (Anime4K / Magpie / Lossless Scaling / SVPlayer) y publicación de la release `v1.0.0`.
   - [x] README y guía de optimización con el estado real: el motor mpv aún no está conectado por IPC y la app compila sin él.
