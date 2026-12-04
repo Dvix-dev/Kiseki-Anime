@@ -367,6 +367,106 @@ fn plays_the_mock_extension_with_anime4k_resume_and_borderless() {
 }
 
 #[test]
+#[ignore = "requiere mpv y ffmpeg: genera el medio de prueba en local"]
+fn switches_audio_tracks_on_a_local_file() {
+    let Some(player) = configured_player() else {
+        eprintln!("KISEKI_MPV no apunta a un mpv válido: prueba omitida");
+        return;
+    };
+
+    let media = std::env::temp_dir().join("kiseki-audio.mp4");
+    let built = Command::new("ffmpeg")
+        .args([
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=size=320x180:rate=30",
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=48000:cl=stereo",
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=r=48000:cl=stereo",
+            "-map",
+            "0:v",
+            "-map",
+            "1:a",
+            "-map",
+            "2:a",
+            "-t",
+            "12",
+            "-metadata:s:a:0",
+            "language=spa",
+            "-metadata:s:a:1",
+            "language=jpn",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-c:a",
+            "aac",
+        ])
+        .arg(&media)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+
+    if !matches!(built, Ok(status) if status.success()) {
+        eprintln!("ffmpeg no disponible: prueba de audio omitida");
+        return;
+    }
+
+    let mut request = playback_request(&media.display().to_string(), QualityProfile::Standard);
+    request.title = Some("Prueba de audio".to_string());
+    request.window_size = "native".to_string();
+
+    let session = PlayerSession::start(&player, &request, &[], None).expect("mpv arranca en local");
+    let playing = wait_for(&session, Duration::from_secs(20), |status| {
+        status.position > 1.0 && status.tracks.len() > 1
+    })
+    .unwrap_or_else(|| panic!("el medio local no avanza: {:?}", session.status()));
+
+    let mut audio: Vec<_> = playing
+        .tracks
+        .iter()
+        .filter(|track| track.kind == "audio")
+        .collect();
+
+    assert_eq!(audio.len(), 2);
+    audio.sort_by_key(|track| track.id);
+
+    let (first, second) = (audio[0].id, audio[1].id);
+
+    session
+        .set_track("audio", Some(second))
+        .expect("segunda pista");
+    wait_for(&session, Duration::from_secs(5), |status| {
+        status
+            .tracks
+            .iter()
+            .any(|track| track.kind == "audio" && track.id == second && track.selected)
+    })
+    .unwrap_or_else(|| panic!("la segunda pista no se activó: {:?}", session.status()));
+
+    session
+        .set_track("audio", Some(first))
+        .expect("primera pista");
+    wait_for(&session, Duration::from_secs(5), |status| {
+        status
+            .tracks
+            .iter()
+            .any(|track| track.kind == "audio" && track.id == first && track.selected)
+    })
+    .unwrap_or_else(|| panic!("la primera pista no se activó: {:?}", session.status()));
+
+    drop(session);
+    fs::remove_file(&media).ok();
+}
+
+#[test]
 #[ignore = "consulta la API pública de AniSkip"]
 fn aniskip_returns_real_skip_times() {
     let times = AniSkipClient::new()

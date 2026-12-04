@@ -169,7 +169,7 @@ pnpm test
 cd src-tauri && cargo test
 ```
 
-El motor tiene además una prueba en vivo, fuera de CI, que reproduce con `mpv` real y `examples/mock-extension` (perfiles Kiseki 4K/Ultra con Anime4K, salto, pausa, reanudación y ventana sin bordes) y consulta la API pública de AniSkip:
+El motor tiene además una prueba en vivo, fuera de CI, que reproduce con `mpv` real y `examples/mock-extension`: perfiles Kiseki 4K/Ultra con Anime4K, salto, pausa, reanudación, subtítulos, cambio de pista de audio, ventana sin bordes y perfil Experimental sin script, además de consultar la API pública de AniSkip:
 
 ```bash
 KISEKI_MPV=src-tauri/target/release/mpv.exe cargo test --test playback_live -- --ignored --nocapture
