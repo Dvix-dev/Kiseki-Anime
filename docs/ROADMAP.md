@@ -71,7 +71,7 @@ Objetivo: Conseguir 4K reescalado y 60fps reales sin depender de software de pag
 
 - [x] Integrar **mpv** como motor de reproducción controlado por IPC.
   - [x] Decisión: `mpv` por IPC en lugar de enlazar `libmpv` (sin dependencias nativas de compilación).
-  - [x] Binario `mpv` 0.42 verificado: decodifica sin errores una fuente pública de demostración (`--vo=null --ao=null`).
+  - [x] Binario `mpv` 0.42 verificado: decodifica sin errores una fuente pública de demostración (`--vo=null --ao=null`), y el motor completo se probó en vivo con la extensión de ejemplo: perfiles 4K/Ultra con Anime4K, salto, pausa, reanudación y ventana sin bordes.
   - [x] Lanzar mpv con `--input-ipc-server`, observar `time-pos`, `duration` y `pause`, y controlarlo desde la barra de reproducción (pausa, salto de ±10 s y detener).
   - [x] Aplicar el perfil de calidad al lanzar: escaladores de alta calidad e interpolación nativa de mpv.
 - [x] Implementar selector de perfiles de calidad visual en 1 clic:
