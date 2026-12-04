@@ -5,7 +5,13 @@
 //! `pause` y `media-title`, y envía comandos de pausa, salto y cierre.
 //! En Windows el canal es una named pipe y en Unix un socket local.
 
-use std::io::{BufRead, BufReader, Write};
+#[cfg(windows)]
+use std::io::Read;
+use std::io::Write;
+#[cfg(unix)]
+use std::io::{BufRead, BufReader};
+#[cfg(windows)]
+use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -322,6 +328,11 @@ impl PlayerSession {
         }));
 
         let reader_status = Arc::clone(&status);
+
+        #[cfg(windows)]
+        let reader = thread::spawn(move || read_loop(pipe, reader_status));
+
+        #[cfg(unix)]
         let reader = thread::spawn(move || read_loop(BufReader::new(pipe), reader_status));
 
         let session = Self {
@@ -399,6 +410,102 @@ impl Drop for PlayerSession {
     }
 }
 
+/// Límite de seguridad para una línea sin salto: mpv siempre termina en `\n`.
+#[cfg(windows)]
+const MAX_PENDING_BYTES: usize = 1024 * 1024;
+
+#[cfg(windows)]
+#[link(name = "kernel32")]
+extern "system" {
+    /// Consulta los bytes disponibles en un named pipe sin consumirlos.
+    fn PeekNamedPipe(
+        pipe: *mut std::ffi::c_void,
+        buffer: *mut std::ffi::c_void,
+        size: u32,
+        read: *mut u32,
+        available: *mut u32,
+        left: *mut u32,
+    ) -> i32;
+}
+
+/// Aplica las líneas completas recibidas de mpv al estado compartido.
+#[cfg(windows)]
+fn drain_lines(pending: &mut Vec<u8>, status: &Arc<Mutex<PlaybackStatus>>) {
+    while let Some(index) = pending.iter().position(|byte| *byte == b'\n') {
+        let line: Vec<u8> = pending.drain(..=index).collect();
+        let text = String::from_utf8_lossy(&line);
+        let text = text.trim();
+
+        if text.is_empty() {
+            continue;
+        }
+
+        if let Ok(mut status) = status.lock() {
+            apply_event(text, &mut status);
+        }
+    }
+
+    if pending.len() > MAX_PENDING_BYTES {
+        pending.clear();
+    }
+}
+
+/// Lee el canal de Windows sin dejar una lectura pendiente.
+///
+/// Un handle de named pipe abierto en modo sincrónico serializa sus
+/// operaciones: con un `read` bloqueado esperando eventos, la siguiente
+/// escritura de la sesión (pausa, salto, `observe_property`) se queda esperando
+/// para siempre. Por eso se consulta primero cuántos bytes hay disponibles y
+/// solo entonces se lee, de modo que el canal nunca esté ocupado por una
+/// lectura pendiente.
+#[cfg(windows)]
+fn read_loop(mut pipe: Pipe, status: Arc<Mutex<PlaybackStatus>>) {
+    let handle = pipe.as_raw_handle();
+    let mut buffer = [0u8; 8192];
+    let mut pending: Vec<u8> = Vec::new();
+
+    loop {
+        let mut available = 0u32;
+        let peeked = unsafe {
+            PeekNamedPipe(
+                handle,
+                std::ptr::null_mut(),
+                0,
+                std::ptr::null_mut(),
+                &mut available,
+                std::ptr::null_mut(),
+            )
+        };
+
+        if peeked == 0 {
+            break;
+        }
+
+        if available == 0 {
+            thread::sleep(Duration::from_millis(20));
+            continue;
+        }
+
+        let read = match pipe.read(&mut buffer) {
+            Ok(read) => read,
+            Err(_) => break,
+        };
+
+        if read == 0 {
+            break;
+        }
+
+        pending.extend_from_slice(&buffer[..read]);
+        drain_lines(&mut pending, &status);
+    }
+
+    if let Ok(mut status) = status.lock() {
+        status.active = false;
+    }
+}
+
+/// Lee el canal de Unix, donde el socket es full-duplex y no se serializa.
+#[cfg(unix)]
 fn read_loop(reader: impl BufRead, status: Arc<Mutex<PlaybackStatus>>) {
     for line in reader.lines() {
         let Ok(line) = line else {
