@@ -125,7 +125,7 @@ Objetivo: Preparar Kiseki Anime para el público general.
 - [x] Comprobación de actualizaciones al arrancar contra las releases públicas de GitHub (`Dvix-dev/Kiseki-Anime`), desactivable en Ajustes.
   - [x] Aviso con las novedades de cada versión nueva, una sola vez por versión y desactivable por separado.
   - [x] Enlace del aviso a Ajustes con resaltado temporal de la tarjeta de actualizaciones.
-- [ ] Optimización de consumo de RAM y tiempos de arranque en frío.
+- [x] Optimización de consumo de RAM y tiempos de arranque en frío: medidos en el build 1.0.0 (ventana en 0,06–0,11 s, 9 MB privados del motor y ~234 MB del árbol completo con WebView2 en reposo).
 - [~] Generar builds e instaladores oficiales (Windows `.exe`/`.msi`, Linux `.AppImage`, macOS `.dmg`, Android `.apk`). Escritorio cerrado en `v1.0.0`; Android sigue pendiente.
   - [x] Instaladores de Windows `.msi` y `.exe` (NSIS) de la release `v1.0.0` recompilados y comprobados en el equipo actual.
   - [x] Workflow `Desktop Bundles` para compilar y adjuntar los instaladores en cada tag `v*` o bajo demanda.

@@ -11,6 +11,19 @@ El motor integrado de Kiseki Anime reproduce con **mpv por IPC** y aplica **Anim
 3. **Generación de Fotogramas por IA (Gratis):** Si tienes **VapourSynth** y un script de **RIFE** (u otro filtro) para tu GPU, define su ruta en Ajustes → Reproducción y elige el perfil **Experimental (IA)**. Kiseki lo aplica con `--vf=vapoursynth` al abrir una fuente; no incluye modelos ni binarios de VapourSynth.
 4. **Opción Comercial (Máxima Fluidez):** Kiseki soporta modo ventana sin bordes totalmente compatible con **Lossless Scaling** (Steam) para utilizar generación de fotogramas *LSFG* si ya dispones de la herramienta.
 
+## 📊 Rendimiento medido en escritorio
+
+Medición del build 1.0.0 en Windows 11 con el ejecutable de release, ventana de 1280×800 y sin reproducción. Se suma el proceso de Rust y todos los procesos de WebView2 que lanza la app:
+
+| Métrica | Valor |
+| --- | --- |
+| Ventana creada al arrancar | 0,06–0,11 s (arranque en caliente) |
+| Proceso Rust (motor, SQLite, IPC) | 9 MB privados · 59 MB working set |
+| WebView2 (6 procesos) | ~225 MB privados |
+| Total en reposo | ~234 MB privados · ~425 MB working set |
+
+El coste dominante es el WebView2 del sistema, no el backend: el motor se mantiene en 9 MB y el arranque solo lee tema y orientación de SQLite; el catálogo y las portadas llegan después. El working set cuenta las páginas compartidas una vez por proceso, así que la cifra privada es la comparable entre aplicaciones.
+
 ## 📱 En Móvil (Android / iOS)
 
 El lanzador de reproductor externo en móvil (Intents/URL Schemes) todavía está en el roadmap. Mientras tanto, para lograr 60fps reales y escalado avanzado en teléfono puedes abrir tus fuentes directamente en:

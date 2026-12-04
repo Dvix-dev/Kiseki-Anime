@@ -20,7 +20,7 @@
 * **🔄 Sincronización Total:** Integración bidireccional con **AniList** y **MyAnimeList (MAL)**. Guarda el episodio y el segundo exacto en tu base de datos local SQLite, con soporte offline y sincronización automática al recuperar conexión.
 * **📱 Experiencia Móvil Fluida — en desarrollo:** La interfaz ya se adapta a pantallas táctiles con barra inferior; la delegación de la reproducción a **reproductores externos** (SVPlayer, MPV-Android, VLC, MX Player, mpv∞) y la captura de retorno están en el roadmap.
 * **🧩 Sistema de Extensiones Agnóstico:** El núcleo de Kiseki no aloja ni incluye contenido. Funciona mediante un contrato estándar de plugins externos que el usuario gestiona de forma independiente.
-* **⚡ Ultraligero:** Construido con **Tauri v2** y **Rust**, consumiendo una fracción de la memoria RAM que requieren los clientes basados en Electron.
+* **⚡ Ultraligero:** Construido con **Tauri v2** y **Rust**: el motor ocupa unos 9 MB en reposo y la interfaz usa el WebView del sistema en lugar de empaquetar un navegador propio.
 * **⏭️ Comodidad Real:** Cliente de **AniSkip** con botón de saltar intro/outro, preferencias de audio (doblaje, original o inglés) y subtítulos persistidas, y elección de la pista durante la reproducción. Incluye modo oscuro OLED.
 
 ---
@@ -49,7 +49,7 @@
 **Pendiente**
 
 - Reproductor nativo e Intents/URL Schemes en móvil, con captura de retorno.
-- Medición de consumo de RAM y arranque en frío, y APK/AAB de Android firmado.
+- APK/AAB de Android firmado y prueba en un dispositivo real.
 - Publicación de la release `v1.0.0` en GitHub; los instaladores de escritorio ya se compilan y prueban en local.
 
 La aplicación compila y se ejecuta sin dependencias nativas de vídeo; para reproducir necesita `mpv` (o `mpv.net`) instalado, en el `PATH` o como copia portable junto al ejecutable.
